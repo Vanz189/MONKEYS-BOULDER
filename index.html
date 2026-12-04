@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="manifest" href="manifest.json">
 <title>MONKEYS BOULDER - Sala Boulder</title>
+<script async src="https://opencv.org" onload="window.cvReady=true;"></script>
 <style>
   :root {
     --bg: #0f0f10; --card: #1e1e1e; --text: #f5f5f5; --muted: #aaa;
@@ -27,6 +28,10 @@
   .container { max-width: 800px; margin: 0 auto; padding: 12px; }
   .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #2c2c2c; }
 <!-- === FINE BLOCCO 1 === -->
+
+
+
+
 
 <!-- === INIZIO BLOCCO 2 === -->
   .btn { width: 100%; height: 42px; padding: 0 12px; border: none; border-radius: 8px; font-size: 0.94rem; font-weight: 700; cursor: pointer; margin-top: 8px; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -889,7 +894,6 @@ function completeLogin(validName) {
 // === FINE BLOCCO 6 ===
 
 
-
 <!-- === INIZIO BLOCCO 7 - PARTE 1 === -->
 function initAppData() {
   if (useCloud) {
@@ -941,6 +945,8 @@ function initAppData() {
       const val = snap.val();
       if (val) {
         gymConfig.planImg = val.planImg || '';
+        gymConfig.stitched_PARETE = val.stitched_PARETE || '';
+        gymConfig.stitched_ISOLA = val.stitched_ISOLA || '';
         if (Array.isArray(val.zones) && val.zones.length > 0) {
           gymConfig.zones = val.zones.map((z, i) => ({
             group: (DEFAULT_ZONES[i] && DEFAULT_ZONES[i].group) || 'PARETE',
@@ -1061,6 +1067,7 @@ function renderClimbPlan() {
   });
 }
 <!-- === FINE BLOCCO 7 - PARTE 1 === -->
+
 
 
 <!-- === INIZIO BLOCCO 7 - PARTE 2 === -->
@@ -1426,26 +1433,7 @@ function buildHoldSvgMarkup(pt, strokeCol, fillCol, extraAttrs = '') {
     const ptsStr = pt.poly.map(p => `${p[0]},${p[1]}`).join(' ');
     return `<polygon points="${ptsStr}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.65" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
   }
-  return `<circle cx="${pt.x}" cy="${pt.y}" r="2.6" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.65" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
-}
-
-function applyTileStitchStyle(tile, z, idx) {
-  const ov = idx > 0 ? (Number(z.overlapLeft) || 0) : 0;
-  const offY = Number(z.offsetY) || 0;
-  tile.style.zIndex = String(idx + 1);
-  if (offY !== 0) tile.style.transform = `translateY(${offY}%)`;
-  if (ov > 0) {
-    tile.classList.add('blended');
-    const applyShift = (imgEl) => {
-      const w = imgEl.offsetWidth || imgEl.clientWidth;
-      if (w > 0) tile.style.marginLeft = `-${Math.round((w * ov) / 100)}px`;
-    };
-    const imgEl = tile.querySelector('img');
-    if (imgEl) {
-      if (imgEl.complete) setTimeout(() => applyShift(imgEl), 0);
-      else imgEl.onload = () => applyShift(imgEl);
-    }
-  }
+  return `<circle cx="${pt.x}" cy="${pt.y}" r="2.2" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.65" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
 }
 
 function renderClimbPanorama() {
@@ -1453,8 +1441,9 @@ function renderClimbPanorama() {
   if (!stage) return;
   stage.innerHTML = '';
 
+  const stitchedUrl = gymConfig['stitched_' + climbAreaGroup];
   const zones = getZonesInGroup(climbAreaGroup).filter(z => z.img);
-  if (zones.length === 0) {
+  if (!stitchedUrl && zones.length === 0) {
     stage.innerHTML = `<div style="padding:36px 20px; color:#888; font-size:0.85rem;">Nessuna foto caricata per <b>${climbAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'}</b> (vai in Admin).</div>`;
     return;
   }
@@ -1462,33 +1451,35 @@ function renderClimbPanorama() {
   const visibleBoulders = lastFilteredBoulders.length > 0 ? lastFilteredBoulders : getFilteredBouldersList();
   const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
 
-  zones.forEach((z, idx) => {
-    const tile = document.createElement('div');
-    tile.className = 'pano-tile';
-    tile.setAttribute('data-zone-id', z.id);
-    if (selectedZoneFilter === z.id) {
-      tile.style.outline = '2px solid var(--primary)';
-      tile.style.outlineOffset = '-2px';
-    }
-
-    const badge = document.createElement('div');
-    badge.className = 'pano-tile-badge';
-    badge.innerText = z.name;
-    tile.appendChild(badge);
+  if (stitchedUrl) {
+    const wrap = document.createElement('div');
+    wrap.className = 'pano-tile';
+    wrap.style.position = 'relative';
 
     const img = document.createElement('img');
-    img.src = z.img;
-    tile.appendChild(img);
+    img.src = stitchedUrl;
+    wrap.appendChild(img);
+
+    zones.forEach((z, idx) => {
+      const marker = document.createElement('div');
+      marker.setAttribute('data-zone-id', z.id);
+      marker.className = 'pano-tile-badge';
+      marker.style.left = (((idx + 0.5) / Math.max(1, zones.length)) * 100) + '%';
+      marker.style.transform = 'translateX(-50%)';
+      marker.innerText = z.name;
+      wrap.appendChild(marker);
+    });
 
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('preserveAspectRatio', 'none');
     svg.classList.add('pano-svg-layer');
 
-    const zoneBoulders = visibleBoulders.filter(b => (b.zoneId || 'Z1') === z.id);
+    const groupZoneIds = new Set(zones.map(z => z.id));
     let svgHtml = '';
 
-    zoneBoulders.forEach(b => {
+    visibleBoulders.forEach(b => {
+      if (!groupZoneIds.has(b.zoneId || 'Z1') && b.panoGroup !== climbAreaGroup) return;
       const isSelected = activeBoulder && activeBoulder.id === b.id;
       const isDimmed = activeBoulder && !isSelected;
       const opacity = isDimmed ? '0.22' : '1';
@@ -1496,26 +1487,37 @@ function renderClimbPanorama() {
       const clickAttr = `onclick="event.stopPropagation(); selectBoulder('${b.id}')" style="opacity:${opacity};"`;
 
       (b.bStart || []).forEach(pt => {
-        if ((pt.zoneId || b.zoneId) !== z.id) return;
         const col = isSelected ? '#00e676' : gradeCol;
         svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,230,118,0.22)' : 'rgba(255,255,255,0.12)', clickAttr);
       });
       (b.hands || []).forEach(pt => {
-        if ((pt.zoneId || b.zoneId) !== z.id) return;
         const col = isSelected ? '#00e5ff' : gradeCol;
         svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,229,255,0.18)' : 'rgba(255,255,255,0.08)', clickAttr);
       });
       (b.bEnd || []).forEach(pt => {
-        if ((pt.zoneId || b.zoneId) !== z.id) return;
         const col = isSelected ? '#d500f9' : gradeCol;
         svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(213,0,249,0.24)' : 'rgba(255,255,255,0.14)', clickAttr);
       });
     });
 
     svg.innerHTML = svgHtml;
-    tile.appendChild(svg);
+    wrap.appendChild(svg);
+    stage.appendChild(wrap);
+    return;
+  }
+
+  zones.forEach((z) => {
+    const tile = document.createElement('div');
+    tile.className = 'pano-tile';
+    tile.setAttribute('data-zone-id', z.id);
+    const badge = document.createElement('div');
+    badge.className = 'pano-tile-badge';
+    badge.innerText = z.name;
+    tile.appendChild(badge);
+    const img = document.createElement('img');
+    img.src = z.img;
+    tile.appendChild(img);
     stage.appendChild(tile);
-    applyTileStitchStyle(tile, z, idx);
   });
 }
 <!-- === FINE BLOCCO 8 - PARTE 1B-1 === -->
@@ -1683,9 +1685,9 @@ function selectBoulder(id) {
 <!-- === INIZIO BLOCCO 8 - PARTE 2A === -->
 function detectHoldContour(imgEl, clickXRatio, clickYRatio) {
   try {
-    const W = 180;
-    const ratio = (imgEl.naturalHeight || 1) / Math.max(1, imgEl.naturalWidth || 1);
-    const H = Math.max(80, Math.round(W * ratio));
+    const ratio = (imgEl.naturalWidth || 1) / Math.max(1, imgEl.naturalHeight || 1);
+    const H = 160;
+    const W = Math.max(160, Math.round(H * ratio));
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -1704,7 +1706,7 @@ function detectHoldContour(imgEl, clickXRatio, clickYRatio) {
     const queue = [[cx, cy]];
     visited[cy * W + cx] = 1;
     const pixels = [];
-    const maxR = Math.round(Math.min(W, H) * 0.11);
+    const maxR = Math.round(H * 0.11);
 
     while (queue.length > 0 && pixels.length < 650) {
       const [x, y] = queue.shift();
@@ -1765,26 +1767,22 @@ function renderCreatePanorama() {
   if (!stage) return;
   stage.innerHTML = '';
 
+  const stitchedUrl = gymConfig['stitched_' + createAreaGroup];
   const zones = getZonesInGroup(createAreaGroup).filter(z => z.img);
-  if (zones.length === 0) {
+  if (!stitchedUrl && zones.length === 0) {
     stage.innerHTML = `<div style="padding:36px 20px; color:#888; font-size:0.85rem;">Nessuna foto caricata per <b>${createAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'}</b> (vai in Admin).</div>`;
     return;
   }
 
   const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
 
-  zones.forEach((z, idx) => {
-    const tile = document.createElement('div');
-    tile.className = 'pano-tile';
-    tile.setAttribute('data-zone-id', z.id);
-
-    const badge = document.createElement('div');
-    badge.className = 'pano-tile-badge';
-    badge.innerText = z.name;
-    tile.appendChild(badge);
+  if (stitchedUrl) {
+    const wrap = document.createElement('div');
+    wrap.className = 'pano-tile';
+    wrap.style.position = 'relative';
 
     const img = document.createElement('img');
-    img.src = z.img;
+    img.src = stitchedUrl;
     img.onclick = (e) => {
       const rect = img.getBoundingClientRect();
       const rx = (e.clientX - rect.left) / rect.width;
@@ -1792,9 +1790,21 @@ function renderCreatePanorama() {
       const x = +(rx * 100).toFixed(2);
       const y = +(ry * 100).toFixed(2);
       const poly = detectHoldContour(img, rx, ry);
-      addHoldToDraft(z.id, x, y, poly);
+      const zIdx = Math.min(zones.length - 1, Math.max(0, Math.floor(rx * zones.length)));
+      const autoZoneId = zones[zIdx] ? zones[zIdx].id : (document.getElementById('createZoneSelect').value || 'Z1');
+      addHoldToDraft(autoZoneId, x, y, poly);
     };
-    tile.appendChild(img);
+    wrap.appendChild(img);
+
+    zones.forEach((z, idx) => {
+      const marker = document.createElement('div');
+      marker.setAttribute('data-zone-id', z.id);
+      marker.className = 'pano-tile-badge';
+      marker.style.left = (((idx + 0.5) / Math.max(1, zones.length)) * 100) + '%';
+      marker.style.transform = 'translateX(-50%)';
+      marker.innerText = z.name;
+      wrap.appendChild(marker);
+    });
 
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 100 100');
@@ -1803,22 +1813,40 @@ function renderCreatePanorama() {
 
     let svgHtml = '';
     draftBStart.forEach((pt, i) => {
-      if ((pt.zoneId || z.id) !== z.id) return;
       svgHtml += buildHoldSvgMarkup(pt, '#00e676', 'rgba(0,230,118,0.28)', `onclick="event.stopPropagation(); removeDraftMarker('bStart', ${i})"`);
     });
     draftBMid.forEach((pt, i) => {
-      if ((pt.zoneId || z.id) !== z.id) return;
       svgHtml += buildHoldSvgMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.22)', `onclick="event.stopPropagation(); removeDraftMarker('bMid', ${i})"`);
     });
     draftBEnd.forEach((pt, i) => {
-      if ((pt.zoneId || z.id) !== z.id) return;
       svgHtml += buildHoldSvgMarkup(pt, '#d500f9', 'rgba(213,0,249,0.28)', `onclick="event.stopPropagation(); removeDraftMarker('bEnd', ${i})"`);
     });
 
     svg.innerHTML = svgHtml;
-    tile.appendChild(svg);
+    wrap.appendChild(svg);
+    stage.appendChild(wrap);
+    return;
+  }
+
+  zones.forEach((z) => {
+    const tile = document.createElement('div');
+    tile.className = 'pano-tile';
+    tile.setAttribute('data-zone-id', z.id);
+    const badge = document.createElement('div');
+    badge.className = 'pano-tile-badge';
+    badge.innerText = z.name;
+    tile.appendChild(badge);
+    const img = document.createElement('img');
+    img.src = z.img;
+    img.onclick = (e) => {
+      const rect = img.getBoundingClientRect();
+      const rx = (e.clientX - rect.left) / rect.width;
+      const ry = (e.clientY - rect.top) / rect.height;
+      const poly = detectHoldContour(img, rx, ry);
+      addHoldToDraft(z.id, +(rx * 100).toFixed(2), +(ry * 100).toFixed(2), poly);
+    };
+    tile.appendChild(img);
     stage.appendChild(tile);
-    applyTileStitchStyle(tile, z, idx);
   });
 }
 
@@ -2438,7 +2466,23 @@ function playAlarmBeep() {
 <!-- === FINE BLOCCO 9 - PARTE 2 === -->
 
 
-<!-- === INIZIO BLOCCO 10 - PARTE 1A === -->
+<!-- === INIZIO BLOCCO 10 - PARTE 1A-1 === -->
+(function loadOpenCvEngine() {
+  if (window.cv || document.getElementById('opencv-script')) return;
+  const s = document.createElement('script');
+  s.id = 'opencv-script';
+  s.async = true;
+  s.src = ['https:', '', 'docs.opencv.org', '4.8.0', 'opencv.js'].join('/');
+  s.onload = () => {
+    if (window.cv && cv.onRuntimeInitialized !== undefined) {
+      cv['onRuntimeInitialized'] = () => { window.cvReady = true; console.log('✅ OpenCV Prospettico pronto'); };
+    } else {
+      window.cvReady = true;
+    }
+  };
+  document.head.appendChild(s);
+})();
+
 function unlockAdmin() {
   const pass = document.getElementById('adminPassInput').value.trim();
   const myRole = getUserRoleInfo(currentUser);
@@ -2517,7 +2561,7 @@ function onAdminPlanZoneSelectChange() {
   inp.value = z.name || '';
   if (grpSel) grpSel.value = z.group || 'PARETE';
   if (ordInp) ordInp.value = z.order || '';
-  if (ovSlider) ovSlider.value = Number(z.overlapLeft) || 0;
+  if (ovSlider) { ovSlider.max = 75; ovSlider.value = Number(z.overlapLeft) || 0; }
   if (ovVal) ovVal.innerText = (Number(z.overlapLeft) || 0) + '%';
   if (offSlider) offSlider.value = Number(z.offsetY) || 0;
   if (offVal) offVal.innerText = (Number(z.offsetY) || 0) + '%';
@@ -2577,86 +2621,202 @@ function loadImgAsync(src) {
     img.src = src;
   });
 }
+<!-- === FINE BLOCCO 10 - PARTE 1A-1 === -->
 
-function computeBestPairAlignment(imgLeft, imgRight) {
-  const H = 120;
-  const wL = Math.max(40, Math.round(H * (imgLeft.width / Math.max(1, imgLeft.height))));
-  const wR = Math.max(40, Math.round(H * (imgRight.width / Math.max(1, imgRight.height))));
 
-  const cL = document.createElement('canvas'); cL.width = wL; cL.height = H;
-  const ctxL = cL.getContext('2d', { willReadFrequently: true });
-  ctxL.drawImage(imgLeft, 0, 0, wL, H);
-  const dL = ctxL.getImageData(0, 0, wL, H).data;
+<!-- === INIZIO BLOCCO 10 - PARTE 1A-2 === -->
+function stitchTwoImagesPerspectiveCV(canvasBase, imgNext) {
+  const H = canvasBase.height;
+  const scaleNext = H / Math.max(1, imgNext.height);
+  const wNext = Math.max(40, Math.round(imgNext.width * scaleNext));
 
-  const cR = document.createElement('canvas'); cR.width = wR; cR.height = H;
-  const ctxR = cR.getContext('2d', { willReadFrequently: true });
-  ctxR.drawImage(imgRight, 0, 0, wR, H);
-  const dR = ctxR.getImageData(0, 0, wR, H).data;
+  const cNext = document.createElement('canvas');
+  cNext.width = wNext;
+  cNext.height = H;
+  cNext.getContext('2d').drawImage(imgNext, 0, 0, wNext, H);
 
-  const minOvPx = Math.max(4, Math.round(wR * 0.04));
-  const maxOvPx = Math.min(wL - 4, Math.round(wR * 0.36));
-  const maxDy = Math.round(H * 0.08);
+  const src1 = cv.imread(canvasBase);
+  const src2 = cv.imread(cNext);
+  const gray1 = new cv.Mat(), gray2 = new cv.Mat();
+  cv.cvtColor(src1, gray1, cv.COLOR_RGBA2GRAY);
+  cv.cvtColor(src2, gray2, cv.COLOR_RGBA2GRAY);
 
-  let bestScore = Infinity;
-  let bestOvPx = Math.round(wR * 0.12);
-  let bestDy = 0;
+  const roiStartX = Math.max(0, src1.cols - Math.round(wNext * 1.25));
+  const roiRect = new cv.Rect(roiStartX, 0, src1.cols - roiStartX, H);
+  const gray1Roi = gray1.roi(roiRect);
 
-  for (let ov = minOvPx; ov <= maxOvPx; ov += 2) {
-    for (let dy = -maxDy; dy <= maxDy; dy += 2) {
-      let diffSum = 0;
-      let count = 0;
-      for (let x = 2; x < ov - 2; x += 2) {
-        const xL = wL - ov + x;
-        for (let y = maxDy + 2; y < H - maxDy - 2; y += 3) {
-          const yL = y - dy;
-          const iL = (yL * wL + xL) * 4;
-          const iR = (y * wR + x) * 4;
-          diffSum += Math.abs(dL[iL] - dR[iR]) + Math.abs(dL[iL + 1] - dR[iR + 1]) + Math.abs(dL[iL + 2] - dR[iR + 2]);
-          count++;
+  const orb = new cv.ORB(1800);
+  const kp1 = new cv.KeyPointVector(), kp2 = new cv.KeyPointVector();
+  const des1 = new cv.Mat(), des2 = new cv.Mat();
+  const mask1 = new cv.Mat(), mask2 = new cv.Mat();
+
+  orb.detectAndCompute(gray1Roi, mask1, kp1, des1);
+  orb.detectAndCompute(gray2, mask2, kp2, des2);
+
+  let stitchedCanvas = null;
+
+  if (!des1.empty() && !des2.empty() && kp1.size() >= 10 && kp2.size() >= 10) {
+    const bf = new cv.BFMatcher(cv.NORM_HAMMING, false);
+    const knnMatches = new cv.DMatchVectorVector();
+    bf.knnMatch(des2, des1, knnMatches, 2);
+
+    const goodPts2 = [];
+    const goodPts1 = [];
+    for (let i = 0; i < knnMatches.size(); i++) {
+      const pair = knnMatches.get(i);
+      if (pair.size() >= 2) {
+        const m = pair.get(0), n = pair.get(1);
+        if (m.distance < 0.74 * n.distance) {
+          const p2 = kp2.get(m.queryIdx).pt;
+          const p1 = kp1.get(m.trainIdx).pt;
+          goodPts2.push(p2.x, p2.y);
+          goodPts1.push(p1.x + roiStartX, p1.y);
         }
       }
-      if (count > 0 && (diffSum / count) < bestScore) {
-        bestScore = diffSum / count;
-        bestOvPx = ov;
-        bestDy = dy;
-      }
     }
+
+    if (goodPts1.length >= 16) {
+      const mat2 = cv.matFromArray(goodPts2.length / 2, 1, cv.CV_32FC2, goodPts2);
+      const mat1 = cv.matFromArray(goodPts1.length / 2, 1, cv.CV_32FC2, goodPts1);
+      const inliers = new cv.Mat();
+      const Hmat = cv.findHomography(mat2, mat1, cv.RANSAC, 4.0, inliers);
+
+      if (!Hmat.empty()) {
+        const corners = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, wNext, 0, wNext, H, 0, H]);
+        const warpedCorners = new cv.Mat();
+        cv.perspectiveTransform(corners, warpedCorners, Hmat);
+
+        let maxX = src1.cols;
+        let minLeftWarpedX = src1.cols;
+        for (let c = 0; c < 4; c++) {
+          const wx = warpedCorners.floatAt(c, 0);
+          if (wx > maxX) maxX = Math.ceil(wx);
+          if ((c === 0 || c === 3) && wx < minLeftWarpedX) minLeftWarpedX = Math.max(0, Math.floor(wx));
+        }
+
+        const outW = Math.min(src1.cols + wNext, Math.max(src1.cols, maxX));
+        const warped2 = new cv.Mat();
+        cv.warpPerspective(src2, warped2, Hmat, new cv.Size(outW, H), cv.INTER_LINEAR, cv.BORDER_CONSTANT, new cv.Scalar(0, 0, 0, 0));
+
+        stitchedCanvas = document.createElement('canvas');
+        stitchedCanvas.width = outW;
+        stitchedCanvas.height = H;
+        const outCtx = stitchedCanvas.getContext('2d');
+        outCtx.drawImage(canvasBase, 0, 0);
+
+        const tempC2 = document.createElement('canvas');
+        tempC2.width = outW;
+        tempC2.height = H;
+        cv.imshow(tempC2, warped2);
+
+        const baseImgData = outCtx.getImageData(0, 0, outW, H);
+        const nextImgData = tempC2.getContext('2d').getImageData(0, 0, outW, H);
+        const bD = baseImgData.data;
+        const nD = nextImgData.data;
+
+        const blendStart = Math.max(0, minLeftWarpedX);
+        const blendEnd = src1.cols;
+        const blendSpan = Math.max(1, blendEnd - blendStart);
+
+        for (let y = 0; y < H; y++) {
+          for (let x = blendStart; x < outW; x++) {
+            const idx = (y * outW + x) * 4;
+            const alpha2 = nD[idx + 3];
+            if (alpha2 < 10) continue;
+
+            if (x >= blendEnd || bD[idx + 3] < 10) {
+              bD[idx] = nD[idx];
+              bD[idx + 1] = nD[idx + 1];
+              bD[idx + 2] = nD[idx + 2];
+              bD[idx + 3] = 255;
+            } else {
+              const t = Math.min(1, Math.max(0, (x - blendStart) / blendSpan));
+              const w2 = t * t * (3 - 2 * t);
+              const w1 = 1 - w2;
+              bD[idx] = Math.round(bD[idx] * w1 + nD[idx] * w2);
+              bD[idx + 1] = Math.round(bD[idx + 1] * w1 + nD[idx + 1] * w2);
+              bD[idx + 2] = Math.round(bD[idx + 2] * w1 + nD[idx + 2] * w2);
+              bD[idx + 3] = 255;
+            }
+          }
+        }
+        outCtx.putImageData(baseImgData, 0, 0);
+        warped2.delete();
+        corners.delete();
+        warpedCorners.delete();
+      }
+      Hmat.delete();
+      mat1.delete();
+      mat2.delete();
+      inliers.delete();
+    }
+    bf.delete();
+    knnMatches.delete();
   }
 
-  return {
-    overlapPct: Math.min(40, Math.max(0, Math.round((bestOvPx / wR) * 100))),
-    offsetYPct: Math.min(15, Math.max(-15, Math.round((bestDy / H) * 100)))
-  };
+  src1.delete(); src2.delete(); gray1.delete(); gray2.delete(); gray1Roi.delete();
+  orb.delete(); kp1.delete(); kp2.delete(); des1.delete(); des2.delete(); mask1.delete(); mask2.delete();
+
+  return stitchedCanvas;
 }
 
 async function autoStitchAllZones() {
   const btn = document.getElementById('btnAutoStitch');
-  if (btn) btn.innerText = '⏳ Calcolo fusione in corso...';
-
-  for (const grp of ['PARETE', 'ISOLA']) {
-    const zones = getZonesInGroup(grp).filter(z => z.img);
-    if (zones.length === 0) continue;
-    zones[0].overlapLeft = 0;
-    zones[0].offsetY = 0;
-
-    for (let i = 1; i < zones.length; i++) {
-      const imgPrev = await loadImgAsync(zones[i - 1].img);
-      const imgCurr = await loadImgAsync(zones[i].img);
-      if (imgPrev && imgCurr) {
-        const res = computeBestPairAlignment(imgPrev, imgCurr);
-        zones[i].overlapLeft = res.overlapPct;
-        zones[i].offsetY = res.offsetYPct;
-      }
-    }
+  if (!window.cvReady || typeof cv === 'undefined' || !cv.ORB) {
+    alert("⏳ Il motore prospettico OpenCV si sta ancora caricando (attendi 2-3 secondi e riprova).");
+    return;
   }
+  if (btn) btn.innerText = '⏳ Allineamento prospettico in corso...';
+  await new Promise(r => setTimeout(r, 60));
 
-  onAdminPlanZoneSelectChange();
-  renderClimbPanorama();
-  renderCreatePanorama();
-  if (btn) btn.innerText = '✨ AUTO-UNISCI FOTO PANORAMICA';
-  alert("✅ Auto-unione completata! Controlla la parete e premi 'Salva Pianta e Panoramica sul Server'.");
+  try {
+    for (const grp of ['PARETE', 'ISOLA']) {
+      const zones = getZonesInGroup(grp).filter(z => z.img);
+      if (zones.length === 0) {
+        gymConfig['stitched_' + grp] = '';
+        continue;
+      }
+
+      const firstImg = await loadImgAsync(zones[0].img);
+      if (!firstImg) continue;
+
+      const TARGET_H = 520;
+      const w0 = Math.max(60, Math.round(TARGET_H * (firstImg.width / Math.max(1, firstImg.height))));
+      let panoCanvas = document.createElement('canvas');
+      panoCanvas.width = w0;
+      panoCanvas.height = TARGET_H;
+      panoCanvas.getContext('2d').drawImage(firstImg, 0, 0, w0, TARGET_H);
+
+      for (let i = 1; i < zones.length; i++) {
+        const nextImg = await loadImgAsync(zones[i].img);
+        if (!nextImg) continue;
+        const merged = stitchTwoImagesPerspectiveCV(panoCanvas, nextImg);
+        if (merged) {
+          panoCanvas = merged;
+        }
+      }
+
+      zones.forEach((z, idx) => {
+        z.panoStartRatio = +(idx / zones.length).toFixed(4);
+        z.panoEndRatio = +((idx + 1) / zones.length).toFixed(4);
+      });
+
+      gymConfig['stitched_' + grp] = panoCanvas.toDataURL('image/jpeg', 0.76);
+    }
+
+    renderClimbPanorama();
+    renderCreatePanorama();
+    if (btn) btn.innerText = '✨ AUTO-UNISCI FOTO PANORAMICA';
+    alert("✅ Fusione prospettica completata! Controlla la parete e premi 'Salva Pianta e Panoramica sul Server'.");
+  } catch (err) {
+    if (btn) btn.innerText = '✨ AUTO-UNISCI FOTO PANORAMICA';
+    alert("Errore durante l'unione: " + err.message);
+  }
 }
-<!-- === FINE BLOCCO 10 - PARTE 1A === -->
+<!-- === FINE BLOCCO 10 - PARTE 1A-2 === -->
+
+
+
 
 
 <!-- === INIZIO BLOCCO 10 - PARTE 1B === -->
