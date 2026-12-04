@@ -279,7 +279,7 @@
     </div>
 
     <div class="card">
-      <div style="font-size:0.78rem; color:var(--primary); font-weight:800; letter-spacing:0.6px; margin-bottom:8px;">2ª FASE • TOCCA GLI APPIGLI (RILEVAMENTO PROFILO)</div>
+      <div style="font-size:0.78rem; color:var(--primary); font-weight:800; letter-spacing:0.6px; margin-bottom:8px;">2ª FASE • TOCCA GLI APPIGLI SULLA FOTO</div>
 
       <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px;">
         <button id="btnModeBStart" class="btn btn-dark btn-sm" style="width:100%; height:38px; padding:0 4px; font-size:0.78rem; color:var(--danger); border-color:var(--danger); white-space:nowrap;" onclick="setDrawMode('bStart')">🟢 START (1-4)</button>
@@ -287,12 +287,21 @@
         <button id="btnModeBEnd" class="btn btn-secondary btn-sm" style="width:100%; height:38px; padding:0 4px; font-size:0.78rem; white-space:nowrap;" onclick="setDrawMode('bEnd')">🟣 TOP (1)</button>
       </div>
 
+      <!-- Slider Grandezza Cerchio -->
+      <div style="background:#161616; border:1px solid #333; border-radius:8px; padding:7px 10px; margin-top:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--accent); font-weight:bold;">
+          <span>⭕ Grandezza Cerchio: <span id="circleSizeLabel">Media</span></span>
+          <span id="circleSizeNum" style="color:var(--muted);">2.3</span>
+        </div>
+        <input type="range" id="circleSizeSlider" min="1.2" max="5.0" step="0.1" value="2.3" style="height:26px; padding:0; margin-top:4px;" oninput="updateDraftCircleSize(this.value)">
+      </div>
+
       <div id="liveTraceCounter" style="background:#161616; border:1px solid #3a3a3a; border-radius:8px; padding:8px 10px; margin-top:8px; text-align:center; font-size:0.86rem; font-weight:bold; color:var(--accent);">
         🟢 Start: 0/4 &bull; 🔵 Interm.: 0 &bull; 🟣 Top: 0/1
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:6px;">
-        <span style="font-size:0.74rem; color:var(--muted);">Scorri lateralmente • Tocca una presa per tracciarne il contorno</span>
+        <span style="font-size:0.74rem; color:var(--muted);">Scorri lateralmente • Tocca una presa per segnarla</span>
         <button class="btn btn-secondary btn-sm" style="height:32px; flex-shrink:0;" onclick="resetPanoZoom('create')">🔍 Zoom 1x</button>
       </div>
 
@@ -338,6 +347,7 @@
     </div>
   </div>
 <!-- === FINE BLOCCO 4 === -->
+
 
 
 
@@ -1689,15 +1699,61 @@ function selectBoulder(id) {
 
   updateActivePersonalButtons();
   renderBoulders();
-  scrollPanoToZone('climb', r.zoneId);
+  centerPanoOnBoulder(r);
   setTimeout(() => {
-    try { pCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    try {
+      const panoBox = document.getElementById('climbPanoScroll');
+      if (panoBox) panoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {}
   }, 60);
 }
 <!-- === FINE BLOCCO 8 - PARTE 1B-2 === -->
 
 
+
 <!-- === INIZIO BLOCCO 8 - PARTE 2A === -->
+let draftCircleRadius = 2.3;
+let selectedDraftHold = null; // { cat: 'bStart'|'bMid'|'bEnd', idx: number }
+
+function updateDraftCircleSize(val) {
+  const r = Math.min(5.0, Math.max(1.2, parseFloat(val) || 2.3));
+  draftCircleRadius = r;
+  const numEl = document.getElementById('circleSizeNum');
+  const lblEl = document.getElementById('circleSizeLabel');
+  if (numEl) numEl.innerText = r.toFixed(1);
+  if (lblEl) {
+    lblEl.innerText = r <= 1.7 ? 'Piccola' : (r <= 2.8 ? 'Media' : (r <= 3.8 ? 'Grande' : 'Volume'));
+  }
+
+  // Se c'è una presa selezionata, aggiorna subito anche la sua misura
+  if (selectedDraftHold) {
+    const arr = selectedDraftHold.cat === 'bStart' ? draftBStart : (selectedDraftHold.cat === 'bMid' ? draftBMid : draftBEnd);
+    if (arr && arr[selectedDraftHold.idx]) {
+      arr[selectedDraftHold.idx].r = r;
+      renderCreatePanorama();
+      updateDraftChipsUI();
+    }
+  }
+}
+
+function selectDraftHoldForResize(cat, idx) {
+  selectedDraftHold = { cat, idx };
+  const arr = cat === 'bStart' ? draftBStart : (cat === 'bMid' ? draftBMid : draftBEnd);
+  const pt = arr && arr[idx];
+  if (pt) {
+    const r = Number(pt.r) || 2.3;
+    draftCircleRadius = r;
+    const slider = document.getElementById('circleSizeSlider');
+    if (slider) slider.value = r;
+    const numEl = document.getElementById('circleSizeNum');
+    const lblEl = document.getElementById('circleSizeLabel');
+    if (numEl) numEl.innerText = r.toFixed(1);
+    if (lblEl) lblEl.innerText = r <= 1.7 ? 'Piccola' : (r <= 2.8 ? 'Media' : (r <= 3.8 ? 'Grande' : 'Volume'));
+  }
+  renderCreatePanorama();
+  updateDraftChipsUI();
+}
+
 function findNearestZoneForX(xPct, zones) {
   if (!zones || zones.length === 0) return 'Z1';
   let bestZone = zones[0];
@@ -1765,13 +1821,16 @@ function renderCreatePanorama() {
 
     let svgHtml = '';
     draftBStart.forEach((pt, i) => {
-      svgHtml += buildHoldCircleMarkup(pt, '#00e676', 'rgba(0,230,118,0.18)', ratio, `onclick="event.stopPropagation(); removeDraftMarker('bStart', ${i})"`);
+      const isSel = selectedDraftHold && selectedDraftHold.cat === 'bStart' && selectedDraftHold.idx === i;
+      svgHtml += buildHoldCircleMarkup(pt, isSel ? '#ffffff' : '#00e676', 'rgba(0,230,118,0.18)', ratio, `onclick="event.stopPropagation(); selectDraftHoldForResize('bStart', ${i})"`);
     });
     draftBMid.forEach((pt, i) => {
-      svgHtml += buildHoldCircleMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.14)', ratio, `onclick="event.stopPropagation(); removeDraftMarker('bMid', ${i})"`);
+      const isSel = selectedDraftHold && selectedDraftHold.cat === 'bMid' && selectedDraftHold.idx === i;
+      svgHtml += buildHoldCircleMarkup(pt, isSel ? '#ffffff' : '#00e5ff', 'rgba(0,229,255,0.14)', ratio, `onclick="event.stopPropagation(); selectDraftHoldForResize('bMid', ${i})"`);
     });
     draftBEnd.forEach((pt, i) => {
-      svgHtml += buildHoldCircleMarkup(pt, '#d500f9', 'rgba(213,0,249,0.18)', ratio, `onclick="event.stopPropagation(); removeDraftMarker('bEnd', ${i})"`);
+      const isSel = selectedDraftHold && selectedDraftHold.cat === 'bEnd' && selectedDraftHold.idx === i;
+      svgHtml += buildHoldCircleMarkup(pt, isSel ? '#ffffff' : '#d500f9', 'rgba(213,0,249,0.18)', ratio, `onclick="event.stopPropagation(); selectDraftHoldForResize('bEnd', ${i})"`);
     });
     svg.innerHTML = svgHtml;
   };
@@ -1787,15 +1846,18 @@ function addHoldToDraft(zoneId, x, y) {
   const cSel = document.getElementById('createZoneSelect');
   if (cSel && cSel.value !== zoneId) cSel.value = zoneId;
 
-  const item = { zoneId, x, y };
+  const item = { zoneId, x, y, r: draftCircleRadius };
 
   if (drawMode === 'bStart') {
     if (draftBStart.length >= 4) return alert("⚠️ Puoi inserire massimo 4 prese di START!");
     draftBStart.push(item);
+    selectedDraftHold = { cat: 'bStart', idx: draftBStart.length - 1 };
   } else if (drawMode === 'bMid') {
     draftBMid.push(item);
+    selectedDraftHold = { cat: 'bMid', idx: draftBMid.length - 1 };
   } else if (drawMode === 'bEnd') {
     draftBEnd = [item];
+    selectedDraftHold = { cat: 'bEnd', idx: 0 };
   }
 
   renderCreatePanorama();
@@ -1804,6 +1866,7 @@ function addHoldToDraft(zoneId, x, y) {
 
 function setDrawMode(mode) {
   drawMode = mode;
+  selectedDraftHold = null;
   const mapIds = { bStart: 'btnModeBStart', bMid: 'btnModeBMid', bEnd: 'btnModeBEnd' };
   Object.keys(mapIds).forEach(k => {
     const el = document.getElementById(mapIds[k]);
@@ -1824,6 +1887,9 @@ function removeDraftMarker(cat, idx) {
   if (cat === 'bStart') draftBStart.splice(idx, 1);
   else if (cat === 'bMid') draftBMid.splice(idx, 1);
   else if (cat === 'bEnd') draftBEnd.splice(idx, 1);
+  if (selectedDraftHold && selectedDraftHold.cat === cat && selectedDraftHold.idx === idx) {
+    selectedDraftHold = null;
+  }
   renderCreatePanorama();
   updateDraftChipsUI();
 }
@@ -1843,11 +1909,15 @@ function updateDraftChipsUI() {
     if (!box) return;
     box.innerHTML = '';
     arr.forEach((pt, i) => {
+      const isSel = selectedDraftHold && selectedDraftHold.cat === cat && selectedDraftHold.idx === i;
       const chip = document.createElement('div');
       chip.className = 'hold-chip';
       chip.style.borderLeft = `3px solid ${borderCol}`;
+      if (isSel) chip.style.outline = '1.5px solid #fff';
       const zShort = pt.zoneId || '';
-      chip.innerHTML = `<span>${prefix}${i + 1} (${zShort})</span> <span class="del-x" onclick="removeDraftMarker('${cat}', ${i})">✖</span>`;
+      const rTxt = (Number(pt.r) || 2.3).toFixed(1);
+      chip.onclick = () => selectDraftHoldForResize(cat, i);
+      chip.innerHTML = `<span>${prefix}${i + 1} (${zShort} • ⭕${rTxt})</span> <span class="del-x" onclick="event.stopPropagation(); removeDraftMarker('${cat}', ${i})">✖</span>`;
       box.appendChild(chip);
     });
   };
@@ -1861,6 +1931,7 @@ function clearDraft() {
   draftBStart = [];
   draftBMid = [];
   draftBEnd = [];
+  selectedDraftHold = null;
   renderCreatePanorama();
   updateDraftChipsUI();
 }
