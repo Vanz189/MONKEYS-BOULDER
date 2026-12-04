@@ -1456,7 +1456,8 @@ function getFilteredBouldersList() {
 function buildHoldCircleMarkup(pt, strokeCol, fillCol, ratio, extraAttrs = '') {
   const cx = (Number(pt.x) * ratio).toFixed(2);
   const cy = Number(pt.y).toFixed(2);
-  return `<circle cx="${cx}" cy="${cy}" r="2.3" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.4" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
+  const radius = (Number(pt.r) || 2.3).toFixed(2);
+  return `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.4" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
 }
 
 function getZonePanoPercent(z, idx, total) {
@@ -1545,6 +1546,7 @@ function renderClimbPanorama() {
   stage.appendChild(wrap);
 }
 <!-- === FINE BLOCCO 8 - PARTE 1B-1 === -->
+
 
 
 
@@ -1657,6 +1659,45 @@ function closePlayerCard() {
   const pCard = document.getElementById('playerCard');
   if (pCard) pCard.style.display = 'none';
   renderBoulders();
+}
+
+function centerPanoOnBoulder(b) {
+  const scrollEl = document.getElementById('climbPanoScroll');
+  const stageEl = document.getElementById('climbPanoStage');
+  if (!scrollEl || !stageEl || !b) return;
+
+  const allHolds = [...(b.bStart || []), ...(b.hands || []), ...(b.bEnd || [])];
+  if (allHolds.length === 0) return;
+
+  const avgX = allHolds.reduce((acc, pt) => acc + (Number(pt.x) || 0), 0) / allHolds.length;
+  const avgY = allHolds.reduce((acc, pt) => acc + (Number(pt.y) || 0), 0) / allHolds.length;
+
+  const doScroll = () => {
+    const totalW = stageEl.scrollWidth;
+    const viewW = scrollEl.clientWidth;
+    const totalH = stageEl.scrollHeight;
+    const viewH = scrollEl.clientHeight;
+    const scrollOpts = { behavior: 'smooth' };
+
+    if (totalW > viewW) {
+      const targetX = (avgX / 100) * totalW - (viewW / 2);
+      scrollOpts.left = Math.max(0, Math.min(totalW - viewW, targetX));
+    }
+    if (totalH > viewH) {
+      const targetY = (avgY / 100) * totalH - (viewH / 2);
+      scrollOpts.top = Math.max(0, Math.min(totalH - viewH, targetY));
+    }
+    if (scrollOpts.left !== undefined || scrollOpts.top !== undefined) {
+      scrollEl.scrollTo(scrollOpts);
+    }
+  };
+
+  const img = stageEl.querySelector('img');
+  if (img && (!img.complete || !img.naturalWidth)) {
+    img.addEventListener('load', () => setTimeout(doScroll, 30), { once: true });
+  } else {
+    setTimeout(doScroll, 30);
+  }
 }
 
 function selectBoulder(id) {
