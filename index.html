@@ -1443,31 +1443,10 @@ function getFilteredBouldersList() {
   return filtered;
 }
 
-function buildSmoothClosedPath(pts) {
-  const n = pts.length;
-  if (n < 3) return '';
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n];
-    const p1 = pts[i];
-    const p2 = pts[(i + 1) % n];
-    const p3 = pts[(i + 2) % n];
-    const cp1x = +(p1[0] + (p2[0] - p0[0]) / 6).toFixed(2);
-    const cp1y = +(p1[1] + (p2[1] - p0[1]) / 6).toFixed(2);
-    const cp2x = +(p2[0] - (p3[0] - p1[0]) / 6).toFixed(2);
-    const cp2y = +(p2[1] - (p3[1] - p1[1]) / 6).toFixed(2);
-    if (i === 0) d += `M ${p1[0]},${p1[1]} `;
-    d += `C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2[0]},${p2[1]} `;
-  }
-  return d + 'Z';
-}
-
-function buildHoldSvgMarkup(pt, strokeCol, fillCol, extraAttrs = '') {
-  if (Array.isArray(pt.poly) && pt.poly.length >= 4) {
-    const pathD = buildSmoothClosedPath(pt.poly);
-    return `<path d="${pathD}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
-  }
-  return `<circle cx="${pt.x}" cy="${pt.y}" r="1.9" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.2" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
+function buildHoldCircleMarkup(pt, strokeCol, fillCol, ratio, extraAttrs = '') {
+  const cx = (Number(pt.x) * ratio).toFixed(2);
+  const cy = Number(pt.y).toFixed(2);
+  return `<circle cx="${cx}" cy="${cy}" r="2.3" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.4" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
 }
 
 function getZonePanoPercent(z, idx, total) {
@@ -1514,40 +1493,49 @@ function renderClimbPanorama() {
   });
 
   const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('viewBox', '0 0 100 100');
-  svg.setAttribute('preserveAspectRatio', 'none');
   svg.classList.add('pano-svg-layer');
 
-  const groupZoneIds = new Set(zones.map(z => z.id));
-  let svgHtml = '';
+  const drawClimbCircles = () => {
+    const ratio = (img.naturalWidth && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 3.2;
+    svg.setAttribute('viewBox', `0 0 ${(100 * ratio).toFixed(2)} 100`);
+    svg.setAttribute('preserveAspectRatio', 'none');
 
-  visibleBoulders.forEach(b => {
-    if (!groupZoneIds.has(b.zoneId || 'Z1') && b.panoGroup !== climbAreaGroup) return;
-    const isSelected = activeBoulder && activeBoulder.id === b.id;
-    const isDimmed = activeBoulder && !isSelected;
-    const opacity = isDimmed ? '0.22' : '1';
-    const gradeCol = getBoulderColorHex(b.grade);
-    const clickAttr = `onclick="event.stopPropagation(); selectBoulder('${b.id}')" style="opacity:${opacity};"`;
+    const groupZoneIds = new Set(zones.map(z => z.id));
+    let svgHtml = '';
 
-    (b.bStart || []).forEach(pt => {
-      const col = isSelected ? '#00e676' : gradeCol;
-      svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,230,118,0.18)' : 'rgba(255,255,255,0.08)', clickAttr);
-    });
-    (b.hands || []).forEach(pt => {
-      const col = isSelected ? '#00e5ff' : gradeCol;
-      svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,229,255,0.14)' : 'rgba(255,255,255,0.05)', clickAttr);
-    });
-    (b.bEnd || []).forEach(pt => {
-      const col = isSelected ? '#d500f9' : gradeCol;
-      svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(213,0,249,0.18)' : 'rgba(255,255,255,0.08)', clickAttr);
-    });
-  });
+    visibleBoulders.forEach(b => {
+      if (!groupZoneIds.has(b.zoneId || 'Z1') && b.panoGroup !== climbAreaGroup) return;
+      const isSelected = activeBoulder && activeBoulder.id === b.id;
+      const isDimmed = activeBoulder && !isSelected;
+      const opacity = isDimmed ? '0.22' : '1';
+      const gradeCol = getBoulderColorHex(b.grade);
+      const clickAttr = `onclick="event.stopPropagation(); selectBoulder('${b.id}')" style="opacity:${opacity};"`;
 
-  svg.innerHTML = svgHtml;
+      (b.bStart || []).forEach(pt => {
+        const col = isSelected ? '#00e676' : gradeCol;
+        svgHtml += buildHoldCircleMarkup(pt, col, isSelected ? 'rgba(0,230,118,0.16)' : 'rgba(255,255,255,0.06)', ratio, clickAttr);
+      });
+      (b.hands || []).forEach(pt => {
+        const col = isSelected ? '#00e5ff' : gradeCol;
+        svgHtml += buildHoldCircleMarkup(pt, col, isSelected ? 'rgba(0,229,255,0.12)' : 'rgba(255,255,255,0.04)', ratio, clickAttr);
+      });
+      (b.bEnd || []).forEach(pt => {
+        const col = isSelected ? '#d500f9' : gradeCol;
+        svgHtml += buildHoldCircleMarkup(pt, col, isSelected ? 'rgba(213,0,249,0.16)' : 'rgba(255,255,255,0.06)', ratio, clickAttr);
+      });
+    });
+
+    svg.innerHTML = svgHtml;
+  };
+
+  if (img.complete && img.naturalWidth) drawClimbCircles();
+  else img.onload = drawClimbCircles;
+
   wrap.appendChild(svg);
   stage.appendChild(wrap);
 }
 <!-- === FINE BLOCCO 8 - PARTE 1B-1 === -->
+
 
 
 
@@ -1710,99 +1698,6 @@ function selectBoulder(id) {
 
 
 <!-- === INIZIO BLOCCO 8 - PARTE 2A === -->
-function computeConvexHull(points) {
-  if (points.length < 3) return points;
-  const pts = points.slice().sort((a, b) => a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]);
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lower = [];
-  for (const p of pts) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
-    lower.push(p);
-  }
-  const upper = [];
-  for (let i = pts.length - 1; i >= 0; i--) {
-    const p = pts[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
-    upper.push(p);
-  }
-  upper.pop();
-  lower.pop();
-  return lower.concat(upper);
-}
-
-function detectHoldContour(imgEl, clickXRatio, clickYRatio) {
-  try {
-    const ratio = (imgEl.naturalWidth || 1) / Math.max(1, imgEl.naturalHeight || 1);
-    const H = 220;
-    const W = Math.max(220, Math.round(H * ratio));
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(imgEl, 0, 0, W, H);
-
-    const cx = Math.min(W - 2, Math.max(1, Math.round(clickXRatio * W)));
-    const cy = Math.min(H - 2, Math.max(1, Math.round(clickYRatio * H)));
-    const data = ctx.getImageData(0, 0, W, H).data;
-
-    const idxAt = (x, y) => (y * W + x) * 4;
-    const c0 = idxAt(cx, cy);
-    const r0 = data[c0], g0 = data[c0 + 1], b0 = data[c0 + 2];
-
-    const visited = new Uint8Array(W * H);
-    const queue = [[cx, cy]];
-    visited[cy * W + cx] = 1;
-    const pixels = [];
-    const maxR = Math.round(H * 0.095);
-
-    while (queue.length > 0 && pixels.length < 750) {
-      const [x, y] = queue.shift();
-      pixels.push([x, y]);
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      for (let i = 0; i < 4; i++) {
-        const nx = x + dirs[i][0];
-        const ny = y + dirs[i][1];
-        if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
-        if (Math.hypot(nx - cx, ny - cy) > maxR) continue;
-        const pos = ny * W + nx;
-        if (visited[pos]) continue;
-        const p = pos * 4;
-        const distCol = Math.hypot(data[p] - r0, data[p + 1] - g0, data[p + 2] - b0);
-        if (distCol < 38) {
-          visited[pos] = 1;
-          queue.push([nx, ny]);
-        }
-      }
-    }
-
-    if (pixels.length < 14 || pixels.length >= 740) return null;
-
-    const hull = computeConvexHull(pixels);
-    if (hull.length < 4) return null;
-
-    // Espande leggermente l'inviluppo convesso per avvolgere il bordo esterno
-    let sumX = 0, sumY = 0;
-    hull.forEach(p => { sumX += p[0]; sumY += p[1]; });
-    const mx = sumX / hull.length;
-    const my = sumY / hull.length;
-
-    const smoothPoly = hull.map(([hx, hy]) => {
-      const dx = hx - mx;
-      const dy = hy - my;
-      const d = Math.max(0.1, Math.hypot(dx, dy));
-      const pad = 1.4;
-      return [
-        +(((hx + (dx / d) * pad) / W) * 100).toFixed(2),
-        +(((hy + (dy / d) * pad) / H) * 100).toFixed(2)
-      ];
-    });
-
-    return smoothPoly.length >= 4 ? smoothPoly : null;
-  } catch (err) {
-    return null;
-  }
-}
-
 function findNearestZoneForX(xPct, zones) {
   if (!zones || zones.length === 0) return 'Z1';
   let bestZone = zones[0];
@@ -1844,9 +1739,8 @@ function renderCreatePanorama() {
     const ry = (e.clientY - rect.top) / rect.height;
     const x = +(rx * 100).toFixed(2);
     const y = +(ry * 100).toFixed(2);
-    const poly = detectHoldContour(img, rx, ry);
     const autoZoneId = findNearestZoneForX(x, zones);
-    addHoldToDraft(autoZoneId, x, y, poly);
+    addHoldToDraft(autoZoneId, x, y);
   };
   wrap.appendChild(img);
 
@@ -1862,32 +1756,38 @@ function renderCreatePanorama() {
   });
 
   const svg = document.createElementNS(svgNS, 'svg');
-  svg.setAttribute('viewBox', '0 0 100 100');
-  svg.setAttribute('preserveAspectRatio', 'none');
   svg.classList.add('pano-svg-layer');
 
-  let svgHtml = '';
-  draftBStart.forEach((pt, i) => {
-    svgHtml += buildHoldSvgMarkup(pt, '#00e676', 'rgba(0,230,118,0.20)', `onclick="event.stopPropagation(); removeDraftMarker('bStart', ${i})"`);
-  });
-  draftBMid.forEach((pt, i) => {
-    svgHtml += buildHoldSvgMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.16)', `onclick="event.stopPropagation(); removeDraftMarker('bMid', ${i})"`);
-  });
-  draftBEnd.forEach((pt, i) => {
-    svgHtml += buildHoldSvgMarkup(pt, '#d500f9', 'rgba(213,0,249,0.20)', `onclick="event.stopPropagation(); removeDraftMarker('bEnd', ${i})"`);
-  });
+  const drawDraftCircles = () => {
+    const ratio = (img.naturalWidth && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 3.2;
+    svg.setAttribute('viewBox', `0 0 ${(100 * ratio).toFixed(2)} 100`);
+    svg.setAttribute('preserveAspectRatio', 'none');
 
-  svg.innerHTML = svgHtml;
+    let svgHtml = '';
+    draftBStart.forEach((pt, i) => {
+      svgHtml += buildHoldCircleMarkup(pt, '#00e676', 'rgba(0,230,118,0.18)', ratio, `onclick="event.stopPropagation(); removeDraftMarker('bStart', ${i})"`);
+    });
+    draftBMid.forEach((pt, i) => {
+      svgHtml += buildHoldCircleMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.14)', ratio, `onclick="event.stopPropagation(); removeDraftMarker('bMid', ${i})"`);
+    });
+    draftBEnd.forEach((pt, i) => {
+      svgHtml += buildHoldCircleMarkup(pt, '#d500f9', 'rgba(213,0,249,0.18)', ratio, `onclick="event.stopPropagation(); removeDraftMarker('bEnd', ${i})"`);
+    });
+    svg.innerHTML = svgHtml;
+  };
+
+  if (img.complete && img.naturalWidth) drawDraftCircles();
+  else img.onload = drawDraftCircles;
+
   wrap.appendChild(svg);
   stage.appendChild(wrap);
 }
 
-function addHoldToDraft(zoneId, x, y, poly) {
+function addHoldToDraft(zoneId, x, y) {
   const cSel = document.getElementById('createZoneSelect');
   if (cSel && cSel.value !== zoneId) cSel.value = zoneId;
 
   const item = { zoneId, x, y };
-  if (poly) item.poly = poly;
 
   if (drawMode === 'bStart') {
     if (draftBStart.length >= 4) return alert("⚠️ Puoi inserire massimo 4 prese di START!");
@@ -1965,6 +1865,7 @@ function clearDraft() {
   updateDraftChipsUI();
 }
 <!-- === FINE BLOCCO 8 - PARTE 2A === -->
+
 
 
 
