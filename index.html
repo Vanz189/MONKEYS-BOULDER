@@ -67,8 +67,8 @@
 
   /* Panoramica Continua Orizzontale (Parete o Isola) */
   .wall-scroll { width: 100%; overflow: auto; border-radius: 8px; border: 2px solid #444; background: #000; max-height: 62vh; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
-  .panorama-stage { position: relative; display: inline-flex; flex-direction: row; align-items: stretch; height: 320px; transform-origin: top left; }
-  .pano-tile { position: relative; height: 100%; flex-shrink: 0; border-right: 1px dashed rgba(255,255,255,0.22); }
+  .panorama-stage { position: relative; display: inline-flex; flex-direction: row; align-items: stretch; height: 320px; transform-origin: top left; gap: 0; }
+  .pano-tile { position: relative; height: 100%; flex-shrink: 0; margin: 0; padding: 0; }
   .pano-tile img { height: 100%; width: auto; display: block; user-select: none; }
   .pano-tile-badge { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,0.72); color: #fff; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.2); pointer-events: none; z-index: 4; }
   .pano-svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; overflow: visible; }
@@ -99,6 +99,7 @@
 </head>
 <body>
 <!-- === FINE BLOCCO 2 === -->
+
 
 
 
@@ -434,7 +435,7 @@
       <div id="accAdminPlanBody" class="card" style="display:none;">
         <div class="help-box">
           1. Carica lo <b>schizzo o la pianta</b>: i <b>13 pallini</b> restano salvati in percentuale.<br>
-          2. Assegna ogni settore alla <b>Parete Perimetrale</b> (bordino azzurro) o all'<b>Isola Centrale</b> (bordino giallo) per affiancare correttamente le foto.
+          2. Imposta l'<b>Ordine da Sinistra a Destra</b> (es. Zona 13 = 1, Zona 12 = 2, Zona 11 = 3...) per unire correttamente le foto nella panoramica.
         </div>
 
         <input type="file" id="planPhotoInput" accept="image/*" style="display:none" onchange="handlePlanUpload(event)">
@@ -453,8 +454,16 @@
             </select>
           </div>
         </div>
-        <label style="margin-top:8px;">Nome Settore</label>
-        <input type="text" id="adminZoneNameInput" placeholder="Es. Placca Ingresso" oninput="renameSelectedZone()">
+        <div class="row" style="margin-top:8px;">
+          <div style="flex:1.6;">
+            <label style="margin-top:0;">Nome Settore</label>
+            <input type="text" id="adminZoneNameInput" placeholder="Es. Placca Ingresso" oninput="renameSelectedZone()">
+          </div>
+          <div style="flex:1;">
+            <label style="margin-top:0;">Ordine (1=SX)</label>
+            <input type="number" id="adminZoneOrderInput" min="1" max="20" placeholder="1" oninput="changeSelectedZoneOrder()">
+          </div>
+        </div>
 
         <div id="adminPlanBox" class="plan-box" style="margin-top:10px; cursor:crosshair;">
           <img id="adminPlanImg" src="" alt="Carica foto pianta">
@@ -511,6 +520,7 @@
         <button class="btn btn-success" style="margin-top:10px;" onclick="saveGymConfig()">💾 SALVA FOTO PARETE SUL SERVER</button>
       </div>
 <!-- === FINE BLOCCO 5 - PARTE 2A === -->
+
 
 
 <!-- === INIZIO BLOCCO 5 - PARTE 2B === -->
@@ -920,6 +930,7 @@ function initAppData() {
         if (Array.isArray(val.zones) && val.zones.length > 0) {
           gymConfig.zones = val.zones.map((z, i) => ({
             group: (DEFAULT_ZONES[i] && DEFAULT_ZONES[i].group) || 'PARETE',
+            order: i + 1,
             ...z
           }));
         }
@@ -947,11 +958,13 @@ function initAppData() {
 }
 
 function getZoneById(zId) {
-  return (gymConfig.zones || []).find(z => z.id === zId) || gymConfig.zones[0] || { id: 'Z1', name: 'Zona 1', group: 'PARETE', x: 50, y: 50, img: '' };
+  return (gymConfig.zones || []).find(z => z.id === zId) || gymConfig.zones[0] || { id: 'Z1', name: 'Zona 1', group: 'PARETE', order: 1, x: 50, y: 50, img: '' };
 }
 
 function getZonesInGroup(group) {
-  return (gymConfig.zones || []).filter(z => (z.group || 'PARETE') === group);
+  return (gymConfig.zones || [])
+    .filter(z => (z.group || 'PARETE') === group)
+    .sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
 }
 
 function refreshAllPlanAndZoneUI() {
@@ -1002,7 +1015,7 @@ function populateZoneSelects() {
     zones.forEach(z => {
       const opt = document.createElement('option');
       opt.value = z.id;
-      opt.innerText = `${z.name} [${z.group === 'ISOLA' ? 'Isola' : 'Parete'}]${z.img ? ' 📷' : ''}`;
+      opt.innerText = `${z.name} [${z.group === 'ISOLA' ? 'Isola' : 'Parete'} • #${z.order || '?'}]${z.img ? ' 📷' : ''}`;
       sel.appendChild(opt);
     });
     sel.value = zones.some(z => z.id === prev) ? prev : (zones[0] ? zones[0].id : 'Z1');
@@ -1034,6 +1047,7 @@ function renderClimbPlan() {
   });
 }
 <!-- === FINE BLOCCO 7 - PARTE 1 === -->
+
 
 <!-- === INIZIO BLOCCO 7 - PARTE 2 === -->
 function syncAreaButtonsUI() {
@@ -2636,10 +2650,12 @@ function onAdminPlanZoneSelectChange() {
   const sel = document.getElementById('adminPlanZoneSelect');
   const inp = document.getElementById('adminZoneNameInput');
   const grpSel = document.getElementById('adminZoneGroupSelect');
+  const ordInp = document.getElementById('adminZoneOrderInput');
   if (!sel || !inp) return;
   const z = getZoneById(sel.value);
   inp.value = z.name || '';
   if (grpSel) grpSel.value = z.group || 'PARETE';
+  if (ordInp) ordInp.value = z.order || '';
   renderAdminPlan();
 }
 
@@ -2652,6 +2668,16 @@ function changeSelectedZoneGroup() {
   populateZoneSelects();
   renderAdminPlan();
   renderClimbPlan();
+  renderClimbPanorama();
+  renderCreatePanorama();
+}
+
+function changeSelectedZoneOrder() {
+  const sel = document.getElementById('adminPlanZoneSelect');
+  const ordInp = document.getElementById('adminZoneOrderInput');
+  if (!sel || !ordInp) return;
+  const z = getZoneById(sel.value);
+  z.order = parseInt(ordInp.value, 10) || 99;
   renderClimbPanorama();
   renderCreatePanorama();
 }
