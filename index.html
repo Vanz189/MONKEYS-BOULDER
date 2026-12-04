@@ -436,20 +436,28 @@
 
     <div id="adminSection" style="display:none;">
       <button id="accAdminPlanBtn" class="acc-btn" onclick="toggleAccordion('admin', 'Plan')">
-        <span>🗺️ 1. Pianta Palestra &amp; Ordine Settori</span><span>▶</span>
+        <span>🗺️ 1. Pianta Palestra &amp; Panoramica Unica</span><span>▶</span>
       </button>
       <div id="accAdminPlanBody" class="card" style="display:none;">
         <div class="help-box">
           1. Carica lo <b>schizzo o la pianta</b>: i <b>13 pallini</b> restano salvati in percentuale.<br>
-          2. Imposta l'<b>Ordine da Sinistra a Destra</b> (1 = foto più a sinistra) e premi <b>Auto-Unisci Panoramica</b> per fondere in automatico le foto sovrapposte.
+          2. Carica direttamente la <b>Foto Panoramica Unica</b> per la <b>Parete Perimetrale</b> e per l'<b>Isola Centrale</b> (oppure usa Auto-Unisci dalle singole zone).
         </div>
 
         <input type="file" id="planPhotoInput" accept="image/*" style="display:none" onchange="handlePlanUpload(event)">
         <button class="btn btn-secondary" style="margin-top:0; color:var(--accent);" onclick="document.getElementById('planPhotoInput').click()">🖼️ CARICA / SOSTITUISCI IMMAGINE PIANTA</button>
 
-        <div class="row" style="margin-top:8px;">
+        <input type="file" id="stitchedPareteInput" accept="image/*" style="display:none" onchange="handleDirectStitchedUpload('PARETE', event)">
+        <input type="file" id="stitchedIsolaInput" accept="image/*" style="display:none" onchange="handleDirectStitchedUpload('ISOLA', event)">
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-top:8px;">
+          <button class="btn btn-info btn-sm" style="width:100%; height:40px; font-size:0.78rem;" onclick="document.getElementById('stitchedPareteInput').click()">🧱 Carica Panoramica PARETE</button>
+          <button class="btn btn-warn btn-sm" style="width:100%; height:40px; font-size:0.78rem;" onclick="document.getElementById('stitchedIsolaInput').click()">🏝️ Carica Panoramica ISOLA</button>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
           <div>
-            <label style="margin-top:0;">Settore</label>
+            <label style="margin-top:0;">Settore sulla Pianta</label>
             <select id="adminPlanZoneSelect" onchange="onAdminPlanZoneSelectChange()"></select>
           </div>
           <div>
@@ -472,12 +480,12 @@
         </div>
 
         <div style="background:#161616; border:1px solid #333; border-radius:8px; padding:9px; margin-top:10px;">
-          <button id="btnAutoStitch" class="btn btn-info btn-sm" style="width:100%; height:38px; margin-bottom:6px;" onclick="autoStitchAllZones()">✨ AUTO-UNISCI FOTO PANORAMICA</button>
-          <label style="margin-top:4px; font-size:0.78rem; color:var(--accent);">
-            Sovrapposizione Sinistra (Rifinitura): <b id="zoneOverlapVal">0%</b>
+          <button id="btnAutoStitch" class="btn btn-secondary btn-sm" style="width:100%; height:36px; margin-bottom:6px; color:var(--accent);" onclick="autoStitchAllZones()">✨ Auto-Unisci dalle Foto Singole</button>
+          <label style="margin-top:4px; font-size:0.78rem; color:var(--muted);">
+            Sovrapposizione Sinistra (se usi foto singole): <b id="zoneOverlapVal">0%</b>
           </label>
-          <input type="range" id="zoneOverlapSlider" min="0" max="40" value="0" style="height:26px; padding:0;" oninput="changeSelectedZoneOverlap(this.value)">
-          <label style="margin-top:4px; font-size:0.78rem; color:var(--accent);">
+          <input type="range" id="zoneOverlapSlider" min="0" max="75" value="0" style="height:26px; padding:0;" oninput="changeSelectedZoneOverlap(this.value)">
+          <label style="margin-top:4px; font-size:0.78rem; color:var(--muted);">
             Allineamento Verticale Y: <b id="zoneOffsetYVal">0%</b>
           </label>
           <input type="range" id="zoneOffsetYSlider" min="-15" max="15" value="0" style="height:26px; padding:0;" oninput="changeSelectedZoneOffsetY(this.value)">
@@ -492,7 +500,7 @@
       </div>
 
       <button id="accAdminWallBtn" class="acc-btn" onclick="toggleAccordion('admin', 'Wall')">
-        <span>📷 2. Aggiorna Foto Parete (Ghost Overlay)</span><span>▶</span>
+        <span>📷 2. Aggiorna Foto Singolo Settore (Ghost Overlay)</span><span>▶</span>
       </button>
       <div id="accAdminWallBody" class="card" style="display:none;">
         <div class="help-box">
@@ -538,6 +546,7 @@
         <button class="btn btn-success" style="margin-top:10px;" onclick="saveGymConfig()">💾 SALVA FOTO PARETE SUL SERVER</button>
       </div>
 <!-- === FINE BLOCCO 5 - PARTE 2A === -->
+
 
 
 
@@ -2820,6 +2829,30 @@ async function autoStitchAllZones() {
 
 
 <!-- === INIZIO BLOCCO 10 - PARTE 1B === -->
+function handleDirectStitchedUpload(group, e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX_W = 2400;
+      const scale = Math.min(1, MAX_W / img.width);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      gymConfig['stitched_' + group] = canvas.toDataURL('image/jpeg', 0.78);
+      renderClimbPanorama();
+      renderCreatePanorama();
+      alert(`✅ Panoramica ${group === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'} caricata! Premi 'Salva Pianta e Panoramica sul Server' per pubblicarla.`);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
 function renameSelectedZone() {
   const sel = document.getElementById('adminPlanZoneSelect');
   const inp = document.getElementById('adminZoneNameInput');
@@ -2983,6 +3016,7 @@ function saveGymConfig() {
   }
 }
 <!-- === FINE BLOCCO 10 - PARTE 1B === -->
+
 
 
 
