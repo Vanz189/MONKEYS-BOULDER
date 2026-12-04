@@ -445,15 +445,25 @@
         </div>
 
         <input type="file" id="planPhotoInput" accept="image/*" style="display:none" onchange="handlePlanUpload(event)">
-        <button class="btn btn-secondary" style="margin-top:0; color:var(--accent);" onclick="document.getElementById('planPhotoInput').click()">🖼️ CARICA / SOSTITUISCI IMMAGINE PIANTA</button>
+        <div style="display:flex; gap:6px; margin-top:0;">
+          <button class="btn btn-secondary" style="margin-top:0; flex:1; color:var(--accent);" onclick="document.getElementById('planPhotoInput').click()">🖼️ CARICA PIANTA</button>
+          <button class="btn btn-danger btn-sm" style="height:42px; padding:0 12px;" title="Elimina immagine pianta" onclick="clearGymImage('PLAN')">🗑️ Pianta</button>
+        </div>
 
         <input type="file" id="stitchedPareteInput" accept="image/*" style="display:none" onchange="handleDirectStitchedUpload('PARETE', event)">
         <input type="file" id="stitchedIsolaInput" accept="image/*" style="display:none" onchange="handleDirectStitchedUpload('ISOLA', event)">
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-top:8px;">
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; margin-top:8px;">
           <button class="btn btn-info btn-sm" style="width:100%; height:40px; font-size:0.78rem;" onclick="document.getElementById('stitchedPareteInput').click()">🧱 Carica Panoramica PARETE</button>
-          <button class="btn btn-warn btn-sm" style="width:100%; height:40px; font-size:0.78rem;" onclick="document.getElementById('stitchedIsolaInput').click()">🏝️ Carica Panoramica ISOLA</button>
+          <button class="btn btn-danger btn-sm" style="height:40px; padding:0 10px;" title="Elimina panoramica Parete" onclick="clearGymImage('PARETE')">🗑️</button>
         </div>
+
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; margin-top:6px;">
+          <button class="btn btn-warn btn-sm" style="width:100%; height:40px; font-size:0.78rem;" onclick="document.getElementById('stitchedIsolaInput').click()">🏝️ Carica Panoramica ISOLA</button>
+          <button class="btn btn-danger btn-sm" style="height:40px; padding:0 10px;" title="Elimina panoramica Isola" onclick="clearGymImage('ISOLA')">🗑️</button>
+        </div>
+
+        <button class="btn btn-dark btn-sm" style="width:100%; height:36px; margin-top:8px; color:var(--danger); border-color:var(--danger); font-size:0.78rem;" onclick="clearGymImage('ALL')">🧹 CANCELLA TUTTE LE IMMAGINI E RICOMINCIA DA ZERO</button>
 
         <div class="row" style="margin-top:10px;">
           <div>
@@ -540,6 +550,7 @@
         <button class="btn btn-success" style="margin-top:10px;" onclick="saveGymConfig()">💾 SALVA PANORAMICA AGGIORNATA</button>
       </div>
 <!-- === FINE BLOCCO 5 - PARTE 2A === -->
+
 
 
 
@@ -2531,6 +2542,42 @@ function toggleAccordion(group, section) {
   });
 }
 
+function clearGymImage(target) {
+  if (!isAdmin) return;
+  const labels = {
+    PLAN: 'l\'immagine della Pianta',
+    PARETE: 'la Panoramica della Parete Perimetrale',
+    ISOLA: 'la Panoramica dell\'Isola Centrale',
+    ALL: 'TUTTE le immagini (Pianta, Panoramica Parete e Panoramica Isola) e ricominciare da zero'
+  };
+  if (!confirm(`⚠️ Vuoi cancellare ${labels[target] || 'questa immagine'}?`)) return;
+
+  if (target === 'PLAN' || target === 'ALL') {
+    gymConfig.planImg = '';
+  }
+  if (target === 'PARETE' || target === 'ALL') {
+    gymConfig.stitched_PARETE = '';
+  }
+  if (target === 'ISOLA' || target === 'ALL') {
+    gymConfig.stitched_ISOLA = '';
+  }
+  if (target === 'ALL') {
+    (gymConfig.zones || []).forEach(z => {
+      z.img = '';
+      delete z.panoX;
+      delete z.overlapLeft;
+      delete z.offsetY;
+    });
+  }
+
+  localStorage.setItem('gym_layout', JSON.stringify(gymConfig));
+  if (useCloud) db.ref('gym_config/layout').set(gymConfig);
+  refreshAllPlanAndZoneUI();
+  renderAdminPanoMap();
+  prepareGhostSliceForZone();
+  alert("✅ Immagine/i rimossa/e con successo!");
+}
+
 function handlePlanUpload(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -2661,6 +2708,7 @@ function renderAdminPlan() {
   });
 }
 <!-- === FINE BLOCCO 10 - PARTE 1A === -->
+
 
 <!-- === INIZIO BLOCCO 10 - PARTE 1B === -->
 function renderAdminPanoMap() {
