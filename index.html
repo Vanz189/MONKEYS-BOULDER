@@ -435,13 +435,14 @@
     </div>
 
     <div id="adminSection" style="display:none;">
+      <!-- 1. Pianta Palestra & Panoramica Unica -->
       <button id="accAdminPlanBtn" class="acc-btn" onclick="toggleAccordion('admin', 'Plan')">
         <span>🗺️ 1. Pianta Palestra &amp; Panoramica Unica</span><span>▶</span>
       </button>
       <div id="accAdminPlanBody" class="card" style="display:none;">
         <div class="help-box">
-          1. Carica lo <b>schizzo o la pianta</b>: i <b>13 pallini</b> restano salvati in percentuale.<br>
-          2. Carica direttamente la <b>Foto Panoramica Unica</b> per la <b>Parete Perimetrale</b> e per l'<b>Isola Centrale</b> (oppure usa Auto-Unisci dalle singole zone).
+          1. Carica la <b>Pianta</b> e la <b>Panoramica Unica</b> di <b>Parete</b> e <b>Isola</b>.<br>
+          2. Seleziona un settore: tocca la <b>Pianta</b> per spostare il pallino e tocca la <b>Panoramica</b> (o usa lo slider) per segnare dove si trova quel settore sulla foto lunga.
         </div>
 
         <input type="file" id="planPhotoInput" accept="image/*" style="display:none" onchange="handlePlanUpload(event)">
@@ -457,7 +458,7 @@
 
         <div class="row" style="margin-top:10px;">
           <div>
-            <label style="margin-top:0;">Settore sulla Pianta</label>
+            <label style="margin-top:0;">Settore da posizionare</label>
             <select id="adminPlanZoneSelect" onchange="onAdminPlanZoneSelectChange()"></select>
           </div>
           <div>
@@ -468,53 +469,47 @@
             </select>
           </div>
         </div>
-        <div class="row" style="margin-top:8px;">
-          <div style="flex:1.6;">
-            <label style="margin-top:0;">Nome Settore</label>
-            <input type="text" id="adminZoneNameInput" placeholder="Es. Placca Ingresso" oninput="renameSelectedZone()">
+        <label style="margin-top:8px;">Nome Settore</label>
+        <input type="text" id="adminZoneNameInput" placeholder="Es. Placca Ingresso" oninput="renameSelectedZone()">
+
+        <div style="margin-top:10px;">
+          <div style="font-size:0.76rem; color:var(--muted); margin-bottom:4px;">1) Tocca sulla <b>Pianta</b> per posizionare il pallino:</div>
+          <div id="adminPlanBox" class="plan-box" style="margin-bottom:8px; cursor:crosshair;">
+            <img id="adminPlanImg" src="" alt="Carica foto pianta">
+            <div id="adminPlanPinsLayer"></div>
           </div>
-          <div style="flex:1;">
-            <label style="margin-top:0;">Ordine (1=SX)</label>
-            <input type="number" id="adminZoneOrderInput" min="1" max="20" placeholder="1" oninput="changeSelectedZoneOrder()">
+        </div>
+
+        <div style="background:#161616; border:1px solid #333; border-radius:8px; padding:9px; margin-top:8px;">
+          <div style="font-size:0.76rem; color:var(--accent); font-weight:bold; margin-bottom:4px;">
+            2) Posizione sulla Panoramica: <span id="adminZonePanoPosVal">50%</span> (tocca sulla foto o usa lo slider)
+          </div>
+          <input type="range" id="adminZonePanoPosSlider" min="2" max="98" value="50" style="height:26px; padding:0; margin-bottom:6px;" oninput="changeSelectedZonePanoPos(this.value)">
+          <div id="adminPanoScroll" class="wall-scroll" style="max-height:36vh; cursor:crosshair;">
+            <div id="adminPanoStage" class="panorama-stage" style="height:220px;"></div>
           </div>
         </div>
 
-        <div style="background:#161616; border:1px solid #333; border-radius:8px; padding:9px; margin-top:10px;">
-          <button id="btnAutoStitch" class="btn btn-secondary btn-sm" style="width:100%; height:36px; margin-bottom:6px; color:var(--accent);" onclick="autoStitchAllZones()">✨ Auto-Unisci dalle Foto Singole</button>
-          <label style="margin-top:4px; font-size:0.78rem; color:var(--muted);">
-            Sovrapposizione Sinistra (se usi foto singole): <b id="zoneOverlapVal">0%</b>
-          </label>
-          <input type="range" id="zoneOverlapSlider" min="0" max="75" value="0" style="height:26px; padding:0;" oninput="changeSelectedZoneOverlap(this.value)">
-          <label style="margin-top:4px; font-size:0.78rem; color:var(--muted);">
-            Allineamento Verticale Y: <b id="zoneOffsetYVal">0%</b>
-          </label>
-          <input type="range" id="zoneOffsetYSlider" min="-15" max="15" value="0" style="height:26px; padding:0;" oninput="changeSelectedZoneOffsetY(this.value)">
-        </div>
-
-        <div id="adminPlanBox" class="plan-box" style="margin-top:10px; cursor:crosshair;">
-          <img id="adminPlanImg" src="" alt="Carica foto pianta">
-          <div id="adminPlanPinsLayer"></div>
-        </div>
-
-        <button class="btn btn-success" style="margin-top:8px;" onclick="saveGymConfig()">💾 SALVA PIANTA E PANORAMICA SUL SERVER</button>
+        <button class="btn btn-success" style="margin-top:10px;" onclick="saveGymConfig()">💾 SALVA PIANTA E PANORAMICA SUL SERVER</button>
       </div>
 
+      <!-- 2. Aggiorna Tratto di Panoramica con Ghost Overlay -->
       <button id="accAdminWallBtn" class="acc-btn" onclick="toggleAccordion('admin', 'Wall')">
-        <span>📷 2. Aggiorna Foto Singolo Settore (Ghost Overlay)</span><span>▶</span>
+        <span>📷 2. Aggiorna Settore Panoramica (Ghost Overlay)</span><span>▶</span>
       </button>
       <div id="accAdminWallBody" class="card" style="display:none;">
         <div class="help-box">
-          Scegli il settore da aggiornare. Usa la <b>Fotocamera con Sovrapposizione in Trasparenza</b> per allineare la nuova foto con la vecchia.
+          Quando cambiano gli appigli in una zona, selezionala qui: la fotocamera mostra in trasparenza <b>proprio quella fetta di panoramica</b> per allineare il nuovo scatto e fonderlo al posto giusto.
         </div>
 
         <label style="margin-top:0;">Settore da aggiornare</label>
-        <select id="adminWallZoneSelect" onchange="loadAdminZoneWallPreview()"></select>
+        <select id="adminWallZoneSelect" onchange="prepareGhostSliceForZone()"></select>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-top:8px;">
           <button class="btn btn-info btn-sm" style="width:100%; height:40px;" onclick="startGhostCamera()">📸 Fotocamera Overlay</button>
           <button class="btn btn-secondary btn-sm" style="width:100%; height:40px;" onclick="document.getElementById('zoneWallFileInput').click()">📂 Da Galleria</button>
         </div>
-        <input type="file" id="zoneWallFileInput" accept="image/*" style="display:none" onchange="handleZoneWallFileUpload(event)">
+        <input type="file" id="zoneWallFileInput" accept="image/*" style="display:none" onchange="handleZonePatchFileUpload(event)">
 
         <div id="ghostCameraBox" style="display:none; margin-top:10px;">
           <div class="ghost-cam-stage">
@@ -522,19 +517,19 @@
             <img id="ghostOverlayImg" class="ghost-cam-overlay" src="" alt="">
           </div>
           <label style="margin-top:8px; color:var(--accent); font-weight:bold;">
-            Trasparenza vecchia foto guida: <span id="ghostOpacityVal">45%</span>
+            Trasparenza guida: <span id="ghostOpacityVal">45%</span>
           </label>
           <input type="range" id="ghostOpacitySlider" min="0" max="85" value="45" style="height:28px; padding:0;" oninput="updateGhostOpacity(this.value)">
           <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:6px; margin-top:6px;">
-            <button class="btn btn-success btn-sm" style="width:100%; height:42px;" onclick="captureGhostPhoto()">📸 SCATTA E ALLINEA</button>
+            <button class="btn btn-success btn-sm" style="width:100%; height:42px;" onclick="captureGhostPhoto()">📸 SCATTA E FONDI</button>
             <button class="btn btn-danger btn-sm" style="width:100%; height:42px;" onclick="stopGhostCamera()">✖ Chiudi Cam</button>
           </div>
         </div>
 
         <div style="margin-top:10px;">
-          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Foto attuale del settore selezionato:</div>
-          <div class="wall-scroll" style="max-height:45vh;">
-            <img id="adminZoneCurrentImg" src="" alt="Nessuna foto caricata per questo settore" style="width:100%; display:block;">
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Fetta attuale della panoramica per questo settore:</div>
+          <div style="border-radius:8px; overflow:hidden; border:1px solid #333; background:#000;">
+            <img id="adminZoneCurrentImg" src="" alt="Carica prima la panoramica nella sezione 1" style="width:100%; display:block;">
           </div>
         </div>
 
@@ -543,9 +538,10 @@
           Segna come "Vecchio Tracciato" i boulder precedenti di questo settore
         </label>
 
-        <button class="btn btn-success" style="margin-top:10px;" onclick="saveGymConfig()">💾 SALVA FOTO PARETE SUL SERVER</button>
+        <button class="btn btn-success" style="margin-top:10px;" onclick="saveGymConfig()">💾 SALVA PANORAMICA AGGIORNATA</button>
       </div>
 <!-- === FINE BLOCCO 5 - PARTE 2A === -->
+
 
 
 
@@ -1437,12 +1433,36 @@ function getFilteredBouldersList() {
   return filtered;
 }
 
-function buildHoldSvgMarkup(pt, strokeCol, fillCol, extraAttrs = '') {
-  if (Array.isArray(pt.poly) && pt.poly.length >= 3) {
-    const ptsStr = pt.poly.map(p => `${p[0]},${p[1]}`).join(' ');
-    return `<polygon points="${ptsStr}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.65" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
+function buildSmoothClosedPath(pts) {
+  const n = pts.length;
+  if (n < 3) return '';
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+    const cp1x = +(p1[0] + (p2[0] - p0[0]) / 6).toFixed(2);
+    const cp1y = +(p1[1] + (p2[1] - p0[1]) / 6).toFixed(2);
+    const cp2x = +(p2[0] - (p3[0] - p1[0]) / 6).toFixed(2);
+    const cp2y = +(p2[1] - (p3[1] - p1[1]) / 6).toFixed(2);
+    if (i === 0) d += `M ${p1[0]},${p1[1]} `;
+    d += `C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2[0]},${p2[1]} `;
   }
-  return `<circle cx="${pt.x}" cy="${pt.y}" r="2.2" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.65" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
+  return d + 'Z';
+}
+
+function buildHoldSvgMarkup(pt, strokeCol, fillCol, extraAttrs = '') {
+  if (Array.isArray(pt.poly) && pt.poly.length >= 4) {
+    const pathD = buildSmoothClosedPath(pt.poly);
+    return `<path d="${pathD}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
+  }
+  return `<circle cx="${pt.x}" cy="${pt.y}" r="1.9" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.2" vector-effect="non-scaling-stroke" ${extraAttrs} />`;
+}
+
+function getZonePanoPercent(z, idx, total) {
+  if (z && typeof z.panoX === 'number' && !isNaN(z.panoX)) return z.panoX;
+  return +(((idx + 0.5) / Math.max(1, total)) * 100).toFixed(1);
 }
 
 function renderClimbPanorama() {
@@ -1451,83 +1471,71 @@ function renderClimbPanorama() {
   stage.innerHTML = '';
 
   const stitchedUrl = gymConfig['stitched_' + climbAreaGroup];
-  const zones = getZonesInGroup(climbAreaGroup).filter(z => z.img);
-  if (!stitchedUrl && zones.length === 0) {
-    stage.innerHTML = `<div style="padding:36px 20px; color:#888; font-size:0.85rem;">Nessuna foto caricata per <b>${climbAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'}</b> (vai in Admin).</div>`;
+  const zones = getZonesInGroup(climbAreaGroup);
+  if (!stitchedUrl) {
+    stage.innerHTML = `<div style="padding:36px 20px; color:#888; font-size:0.85rem;">Nessuna panoramica caricata per <b>${climbAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'}</b> (caricala in Admin).</div>`;
     return;
   }
 
   const visibleBoulders = lastFilteredBoulders.length > 0 ? lastFilteredBoulders : getFilteredBouldersList();
   const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
 
-  if (stitchedUrl) {
-    const wrap = document.createElement('div');
-    wrap.className = 'pano-tile';
-    wrap.style.position = 'relative';
+  const wrap = document.createElement('div');
+  wrap.className = 'pano-tile';
+  wrap.style.position = 'relative';
 
-    const img = document.createElement('img');
-    img.src = stitchedUrl;
-    wrap.appendChild(img);
+  const img = document.createElement('img');
+  img.src = stitchedUrl;
+  wrap.appendChild(img);
 
-    zones.forEach((z, idx) => {
-      const marker = document.createElement('div');
-      marker.setAttribute('data-zone-id', z.id);
-      marker.className = 'pano-tile-badge';
-      marker.style.left = (((idx + 0.5) / Math.max(1, zones.length)) * 100) + '%';
-      marker.style.transform = 'translateX(-50%)';
-      marker.innerText = z.name;
-      wrap.appendChild(marker);
-    });
-
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.classList.add('pano-svg-layer');
-
-    const groupZoneIds = new Set(zones.map(z => z.id));
-    let svgHtml = '';
-
-    visibleBoulders.forEach(b => {
-      if (!groupZoneIds.has(b.zoneId || 'Z1') && b.panoGroup !== climbAreaGroup) return;
-      const isSelected = activeBoulder && activeBoulder.id === b.id;
-      const isDimmed = activeBoulder && !isSelected;
-      const opacity = isDimmed ? '0.22' : '1';
-      const gradeCol = getBoulderColorHex(b.grade);
-      const clickAttr = `onclick="event.stopPropagation(); selectBoulder('${b.id}')" style="opacity:${opacity};"`;
-
-      (b.bStart || []).forEach(pt => {
-        const col = isSelected ? '#00e676' : gradeCol;
-        svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,230,118,0.22)' : 'rgba(255,255,255,0.12)', clickAttr);
-      });
-      (b.hands || []).forEach(pt => {
-        const col = isSelected ? '#00e5ff' : gradeCol;
-        svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,229,255,0.18)' : 'rgba(255,255,255,0.08)', clickAttr);
-      });
-      (b.bEnd || []).forEach(pt => {
-        const col = isSelected ? '#d500f9' : gradeCol;
-        svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(213,0,249,0.24)' : 'rgba(255,255,255,0.14)', clickAttr);
-      });
-    });
-
-    svg.innerHTML = svgHtml;
-    wrap.appendChild(svg);
-    stage.appendChild(wrap);
-    return;
-  }
-
-  zones.forEach((z) => {
-    const tile = document.createElement('div');
-    tile.className = 'pano-tile';
-    tile.setAttribute('data-zone-id', z.id);
-    const badge = document.createElement('div');
-    badge.className = 'pano-tile-badge';
-    badge.innerText = z.name;
-    tile.appendChild(badge);
-    const img = document.createElement('img');
-    img.src = z.img;
-    tile.appendChild(img);
-    stage.appendChild(tile);
+  zones.forEach((z, idx) => {
+    const px = getZonePanoPercent(z, idx, zones.length);
+    const marker = document.createElement('div');
+    marker.setAttribute('data-zone-id', z.id);
+    marker.className = 'pano-tile-badge';
+    marker.style.left = px + '%';
+    marker.style.transform = 'translateX(-50%)';
+    if (selectedZoneFilter === z.id) {
+      marker.style.background = 'var(--primary)';
+      marker.style.borderColor = '#fff';
+    }
+    marker.innerText = z.name;
+    wrap.appendChild(marker);
   });
+
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.classList.add('pano-svg-layer');
+
+  const groupZoneIds = new Set(zones.map(z => z.id));
+  let svgHtml = '';
+
+  visibleBoulders.forEach(b => {
+    if (!groupZoneIds.has(b.zoneId || 'Z1') && b.panoGroup !== climbAreaGroup) return;
+    const isSelected = activeBoulder && activeBoulder.id === b.id;
+    const isDimmed = activeBoulder && !isSelected;
+    const opacity = isDimmed ? '0.22' : '1';
+    const gradeCol = getBoulderColorHex(b.grade);
+    const clickAttr = `onclick="event.stopPropagation(); selectBoulder('${b.id}')" style="opacity:${opacity};"`;
+
+    (b.bStart || []).forEach(pt => {
+      const col = isSelected ? '#00e676' : gradeCol;
+      svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,230,118,0.18)' : 'rgba(255,255,255,0.08)', clickAttr);
+    });
+    (b.hands || []).forEach(pt => {
+      const col = isSelected ? '#00e5ff' : gradeCol;
+      svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(0,229,255,0.14)' : 'rgba(255,255,255,0.05)', clickAttr);
+    });
+    (b.bEnd || []).forEach(pt => {
+      const col = isSelected ? '#d500f9' : gradeCol;
+      svgHtml += buildHoldSvgMarkup(pt, col, isSelected ? 'rgba(213,0,249,0.18)' : 'rgba(255,255,255,0.08)', clickAttr);
+    });
+  });
+
+  svg.innerHTML = svgHtml;
+  wrap.appendChild(svg);
+  stage.appendChild(wrap);
 }
 <!-- === FINE BLOCCO 8 - PARTE 1B-1 === -->
 
@@ -1692,11 +1700,31 @@ function selectBoulder(id) {
 
 
 <!-- === INIZIO BLOCCO 8 - PARTE 2A === -->
+function computeConvexHull(points) {
+  if (points.length < 3) return points;
+  const pts = points.slice().sort((a, b) => a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
 function detectHoldContour(imgEl, clickXRatio, clickYRatio) {
   try {
     const ratio = (imgEl.naturalWidth || 1) / Math.max(1, imgEl.naturalHeight || 1);
-    const H = 160;
-    const W = Math.max(160, Math.round(H * ratio));
+    const H = 220;
+    const W = Math.max(220, Math.round(H * ratio));
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -1715,9 +1743,9 @@ function detectHoldContour(imgEl, clickXRatio, clickYRatio) {
     const queue = [[cx, cy]];
     visited[cy * W + cx] = 1;
     const pixels = [];
-    const maxR = Math.round(H * 0.11);
+    const maxR = Math.round(H * 0.095);
 
-    while (queue.length > 0 && pixels.length < 650) {
+    while (queue.length > 0 && pixels.length < 750) {
       const [x, y] = queue.shift();
       pixels.push([x, y]);
       const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -1730,45 +1758,54 @@ function detectHoldContour(imgEl, clickXRatio, clickYRatio) {
         if (visited[pos]) continue;
         const p = pos * 4;
         const distCol = Math.hypot(data[p] - r0, data[p + 1] - g0, data[p + 2] - b0);
-        if (distCol < 44) {
+        if (distCol < 38) {
           visited[pos] = 1;
           queue.push([nx, ny]);
         }
       }
     }
 
-    if (pixels.length < 10 || pixels.length >= 640) return null;
+    if (pixels.length < 14 || pixels.length >= 740) return null;
 
+    const hull = computeConvexHull(pixels);
+    if (hull.length < 4) return null;
+
+    // Espande leggermente l'inviluppo convesso per avvolgere il bordo esterno
     let sumX = 0, sumY = 0;
-    pixels.forEach(p => { sumX += p[0]; sumY += p[1]; });
-    const mx = sumX / pixels.length;
-    const my = sumY / pixels.length;
+    hull.forEach(p => { sumX += p[0]; sumY += p[1]; });
+    const mx = sumX / hull.length;
+    const my = sumY / hull.length;
 
-    const SECTORS = 16;
-    const maxSectorDist = new Array(SECTORS).fill(0);
-    const maxSectorPt = new Array(SECTORS).fill(null);
-
-    pixels.forEach(([px, py]) => {
-      const dx = px - mx;
-      const dy = py - my;
-      const d = Math.hypot(dx, dy);
-      let ang = Math.atan2(dy, dx);
-      if (ang < 0) ang += Math.PI * 2;
-      const s = Math.min(SECTORS - 1, Math.floor((ang / (Math.PI * 2)) * SECTORS));
-      if (d >= maxSectorDist[s]) {
-        maxSectorDist[s] = d;
-        maxSectorPt[s] = [
-          +(((px + (dx / Math.max(0.1, d)) * 1.1) / W) * 100).toFixed(2),
-          +(((py + (dy / Math.max(0.1, d)) * 1.1) / H) * 100).toFixed(2)
-        ];
-      }
+    const smoothPoly = hull.map(([hx, hy]) => {
+      const dx = hx - mx;
+      const dy = hy - my;
+      const d = Math.max(0.1, Math.hypot(dx, dy));
+      const pad = 1.4;
+      return [
+        +(((hx + (dx / d) * pad) / W) * 100).toFixed(2),
+        +(((hy + (dy / d) * pad) / H) * 100).toFixed(2)
+      ];
     });
 
-    const poly = maxSectorPt.filter(Boolean);
-    return poly.length >= 6 ? poly : null;
+    return smoothPoly.length >= 4 ? smoothPoly : null;
   } catch (err) {
     return null;
   }
+}
+
+function findNearestZoneForX(xPct, zones) {
+  if (!zones || zones.length === 0) return 'Z1';
+  let bestZone = zones[0];
+  let bestDist = Infinity;
+  zones.forEach((z, idx) => {
+    const zx = getZonePanoPercent(z, idx, zones.length);
+    const dist = Math.abs(xPct - zx);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestZone = z;
+    }
+  });
+  return bestZone.id;
 }
 
 function renderCreatePanorama() {
@@ -1777,86 +1814,62 @@ function renderCreatePanorama() {
   stage.innerHTML = '';
 
   const stitchedUrl = gymConfig['stitched_' + createAreaGroup];
-  const zones = getZonesInGroup(createAreaGroup).filter(z => z.img);
-  if (!stitchedUrl && zones.length === 0) {
-    stage.innerHTML = `<div style="padding:36px 20px; color:#888; font-size:0.85rem;">Nessuna foto caricata per <b>${createAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'}</b> (vai in Admin).</div>`;
+  const zones = getZonesInGroup(createAreaGroup);
+  if (!stitchedUrl) {
+    stage.innerHTML = `<div style="padding:36px 20px; color:#888; font-size:0.85rem;">Nessuna panoramica caricata per <b>${createAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'}</b> (caricala in Admin).</div>`;
     return;
   }
 
   const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
 
-  if (stitchedUrl) {
-    const wrap = document.createElement('div');
-    wrap.className = 'pano-tile';
-    wrap.style.position = 'relative';
+  const wrap = document.createElement('div');
+  wrap.className = 'pano-tile';
+  wrap.style.position = 'relative';
 
-    const img = document.createElement('img');
-    img.src = stitchedUrl;
-    img.onclick = (e) => {
-      const rect = img.getBoundingClientRect();
-      const rx = (e.clientX - rect.left) / rect.width;
-      const ry = (e.clientY - rect.top) / rect.height;
-      const x = +(rx * 100).toFixed(2);
-      const y = +(ry * 100).toFixed(2);
-      const poly = detectHoldContour(img, rx, ry);
-      const zIdx = Math.min(zones.length - 1, Math.max(0, Math.floor(rx * zones.length)));
-      const autoZoneId = zones[zIdx] ? zones[zIdx].id : (document.getElementById('createZoneSelect').value || 'Z1');
-      addHoldToDraft(autoZoneId, x, y, poly);
-    };
-    wrap.appendChild(img);
+  const img = document.createElement('img');
+  img.src = stitchedUrl;
+  img.onclick = (e) => {
+    const rect = img.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+    const x = +(rx * 100).toFixed(2);
+    const y = +(ry * 100).toFixed(2);
+    const poly = detectHoldContour(img, rx, ry);
+    const autoZoneId = findNearestZoneForX(x, zones);
+    addHoldToDraft(autoZoneId, x, y, poly);
+  };
+  wrap.appendChild(img);
 
-    zones.forEach((z, idx) => {
-      const marker = document.createElement('div');
-      marker.setAttribute('data-zone-id', z.id);
-      marker.className = 'pano-tile-badge';
-      marker.style.left = (((idx + 0.5) / Math.max(1, zones.length)) * 100) + '%';
-      marker.style.transform = 'translateX(-50%)';
-      marker.innerText = z.name;
-      wrap.appendChild(marker);
-    });
-
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.classList.add('pano-svg-layer');
-
-    let svgHtml = '';
-    draftBStart.forEach((pt, i) => {
-      svgHtml += buildHoldSvgMarkup(pt, '#00e676', 'rgba(0,230,118,0.28)', `onclick="event.stopPropagation(); removeDraftMarker('bStart', ${i})"`);
-    });
-    draftBMid.forEach((pt, i) => {
-      svgHtml += buildHoldSvgMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.22)', `onclick="event.stopPropagation(); removeDraftMarker('bMid', ${i})"`);
-    });
-    draftBEnd.forEach((pt, i) => {
-      svgHtml += buildHoldSvgMarkup(pt, '#d500f9', 'rgba(213,0,249,0.28)', `onclick="event.stopPropagation(); removeDraftMarker('bEnd', ${i})"`);
-    });
-
-    svg.innerHTML = svgHtml;
-    wrap.appendChild(svg);
-    stage.appendChild(wrap);
-    return;
-  }
-
-  zones.forEach((z) => {
-    const tile = document.createElement('div');
-    tile.className = 'pano-tile';
-    tile.setAttribute('data-zone-id', z.id);
-    const badge = document.createElement('div');
-    badge.className = 'pano-tile-badge';
-    badge.innerText = z.name;
-    tile.appendChild(badge);
-    const img = document.createElement('img');
-    img.src = z.img;
-    img.onclick = (e) => {
-      const rect = img.getBoundingClientRect();
-      const rx = (e.clientX - rect.left) / rect.width;
-      const ry = (e.clientY - rect.top) / rect.height;
-      const poly = detectHoldContour(img, rx, ry);
-      addHoldToDraft(z.id, +(rx * 100).toFixed(2), +(ry * 100).toFixed(2), poly);
-    };
-    tile.appendChild(img);
-    stage.appendChild(tile);
+  zones.forEach((z, idx) => {
+    const px = getZonePanoPercent(z, idx, zones.length);
+    const marker = document.createElement('div');
+    marker.setAttribute('data-zone-id', z.id);
+    marker.className = 'pano-tile-badge';
+    marker.style.left = px + '%';
+    marker.style.transform = 'translateX(-50%)';
+    marker.innerText = z.name;
+    wrap.appendChild(marker);
   });
+
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.classList.add('pano-svg-layer');
+
+  let svgHtml = '';
+  draftBStart.forEach((pt, i) => {
+    svgHtml += buildHoldSvgMarkup(pt, '#00e676', 'rgba(0,230,118,0.20)', `onclick="event.stopPropagation(); removeDraftMarker('bStart', ${i})"`);
+  });
+  draftBMid.forEach((pt, i) => {
+    svgHtml += buildHoldSvgMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.16)', `onclick="event.stopPropagation(); removeDraftMarker('bMid', ${i})"`);
+  });
+  draftBEnd.forEach((pt, i) => {
+    svgHtml += buildHoldSvgMarkup(pt, '#d500f9', 'rgba(213,0,249,0.20)', `onclick="event.stopPropagation(); removeDraftMarker('bEnd', ${i})"`);
+  });
+
+  svg.innerHTML = svgHtml;
+  wrap.appendChild(svg);
+  stage.appendChild(wrap);
 }
 
 function addHoldToDraft(zoneId, x, y, poly) {
@@ -1942,6 +1955,7 @@ function clearDraft() {
   updateDraftChipsUI();
 }
 <!-- === FINE BLOCCO 8 - PARTE 2A === -->
+
 
 
 
@@ -2475,23 +2489,7 @@ function playAlarmBeep() {
 <!-- === FINE BLOCCO 9 - PARTE 2 === -->
 
 
-<!-- === INIZIO BLOCCO 10 - PARTE 1A-1 === -->
-(function loadOpenCvEngine() {
-  if (window.cv || document.getElementById('opencv-script')) return;
-  const s = document.createElement('script');
-  s.id = 'opencv-script';
-  s.async = true;
-  s.src = ['https:', '', 'docs.opencv.org', '4.8.0', 'opencv.js'].join('/');
-  s.onload = () => {
-    if (window.cv && cv.onRuntimeInitialized !== undefined) {
-      cv['onRuntimeInitialized'] = () => { window.cvReady = true; console.log('✅ OpenCV Prospettico pronto'); };
-    } else {
-      window.cvReady = true;
-    }
-  };
-  document.head.appendChild(s);
-})();
-
+<!-- === INIZIO BLOCCO 10 - PARTE 1A === -->
 function unlockAdmin() {
   const pass = document.getElementById('adminPassInput').value.trim();
   const myRole = getUserRoleInfo(currentUser);
@@ -2503,7 +2501,8 @@ function unlockAdmin() {
     updateUserHeaderRole();
     updateGymPermsVisibility();
     renderAdminPlan();
-    loadAdminZoneWallPreview();
+    renderAdminPanoMap();
+    prepareGhostSliceForZone();
     renderUsersAdminList();
     renderBoulders();
   } else {
@@ -2527,8 +2526,8 @@ function toggleAccordion(group, section) {
     const arrow = btn.querySelector('span:last-child');
     if (arrow) arrow.innerText = shouldOpen ? '▼' : '▶';
     if (shouldOpen && group === 'train' && s === 'Rank') renderLeaderboard();
-    if (shouldOpen && group === 'admin' && s === 'Plan') renderAdminPlan();
-    if (shouldOpen && group === 'admin' && s === 'Wall') loadAdminZoneWallPreview();
+    if (shouldOpen && group === 'admin' && s === 'Plan') { renderAdminPlan(); renderAdminPanoMap(); }
+    if (shouldOpen && group === 'admin' && s === 'Wall') prepareGhostSliceForZone();
     if (shouldOpen && group === 'admin' && s === 'Users') renderUsersAdminList();
   });
 }
@@ -2556,279 +2555,6 @@ function handlePlanUpload(e) {
   e.target.value = '';
 }
 
-function onAdminPlanZoneSelectChange() {
-  const sel = document.getElementById('adminPlanZoneSelect');
-  const inp = document.getElementById('adminZoneNameInput');
-  const grpSel = document.getElementById('adminZoneGroupSelect');
-  const ordInp = document.getElementById('adminZoneOrderInput');
-  const ovSlider = document.getElementById('zoneOverlapSlider');
-  const ovVal = document.getElementById('zoneOverlapVal');
-  const offSlider = document.getElementById('zoneOffsetYSlider');
-  const offVal = document.getElementById('zoneOffsetYVal');
-  if (!sel || !inp) return;
-  const z = getZoneById(sel.value);
-  inp.value = z.name || '';
-  if (grpSel) grpSel.value = z.group || 'PARETE';
-  if (ordInp) ordInp.value = z.order || '';
-  if (ovSlider) { ovSlider.max = 75; ovSlider.value = Number(z.overlapLeft) || 0; }
-  if (ovVal) ovVal.innerText = (Number(z.overlapLeft) || 0) + '%';
-  if (offSlider) offSlider.value = Number(z.offsetY) || 0;
-  if (offVal) offVal.innerText = (Number(z.offsetY) || 0) + '%';
-  renderAdminPlan();
-}
-
-function changeSelectedZoneGroup() {
-  const sel = document.getElementById('adminPlanZoneSelect');
-  const grpSel = document.getElementById('adminZoneGroupSelect');
-  if (!sel || !grpSel) return;
-  const z = getZoneById(sel.value);
-  z.group = grpSel.value === 'ISOLA' ? 'ISOLA' : 'PARETE';
-  populateZoneSelects();
-  renderAdminPlan();
-  renderClimbPlan();
-  renderClimbPanorama();
-  renderCreatePanorama();
-}
-
-function changeSelectedZoneOrder() {
-  const sel = document.getElementById('adminPlanZoneSelect');
-  const ordInp = document.getElementById('adminZoneOrderInput');
-  if (!sel || !ordInp) return;
-  const z = getZoneById(sel.value);
-  z.order = parseInt(ordInp.value, 10) || 99;
-  renderClimbPanorama();
-  renderCreatePanorama();
-}
-
-function changeSelectedZoneOverlap(val) {
-  const sel = document.getElementById('adminPlanZoneSelect');
-  const lbl = document.getElementById('zoneOverlapVal');
-  if (!sel) return;
-  const z = getZoneById(sel.value);
-  z.overlapLeft = Number(val) || 0;
-  if (lbl) lbl.innerText = z.overlapLeft + '%';
-  renderClimbPanorama();
-  renderCreatePanorama();
-}
-
-function changeSelectedZoneOffsetY(val) {
-  const sel = document.getElementById('adminPlanZoneSelect');
-  const lbl = document.getElementById('zoneOffsetYVal');
-  if (!sel) return;
-  const z = getZoneById(sel.value);
-  z.offsetY = Number(val) || 0;
-  if (lbl) lbl.innerText = z.offsetY + '%';
-  renderClimbPanorama();
-  renderCreatePanorama();
-}
-
-function loadImgAsync(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-<!-- === FINE BLOCCO 10 - PARTE 1A-1 === -->
-
-
-<!-- === INIZIO BLOCCO 10 - PARTE 1A-2 === -->
-function stitchTwoImagesPerspectiveCV(canvasBase, imgNext) {
-  const H = canvasBase.height;
-  const scaleNext = H / Math.max(1, imgNext.height);
-  const wNext = Math.max(40, Math.round(imgNext.width * scaleNext));
-
-  const cNext = document.createElement('canvas');
-  cNext.width = wNext;
-  cNext.height = H;
-  cNext.getContext('2d').drawImage(imgNext, 0, 0, wNext, H);
-
-  const src1 = cv.imread(canvasBase);
-  const src2 = cv.imread(cNext);
-  const gray1 = new cv.Mat(), gray2 = new cv.Mat();
-  cv.cvtColor(src1, gray1, cv.COLOR_RGBA2GRAY);
-  cv.cvtColor(src2, gray2, cv.COLOR_RGBA2GRAY);
-
-  const roiStartX = Math.max(0, src1.cols - Math.round(wNext * 1.25));
-  const roiRect = new cv.Rect(roiStartX, 0, src1.cols - roiStartX, H);
-  const gray1Roi = gray1.roi(roiRect);
-
-  const orb = new cv.ORB(1800);
-  const kp1 = new cv.KeyPointVector(), kp2 = new cv.KeyPointVector();
-  const des1 = new cv.Mat(), des2 = new cv.Mat();
-  const mask1 = new cv.Mat(), mask2 = new cv.Mat();
-
-  orb.detectAndCompute(gray1Roi, mask1, kp1, des1);
-  orb.detectAndCompute(gray2, mask2, kp2, des2);
-
-  let stitchedCanvas = null;
-
-  if (!des1.empty() && !des2.empty() && kp1.size() >= 10 && kp2.size() >= 10) {
-    const bf = new cv.BFMatcher(cv.NORM_HAMMING, false);
-    const knnMatches = new cv.DMatchVectorVector();
-    bf.knnMatch(des2, des1, knnMatches, 2);
-
-    const goodPts2 = [];
-    const goodPts1 = [];
-    for (let i = 0; i < knnMatches.size(); i++) {
-      const pair = knnMatches.get(i);
-      if (pair.size() >= 2) {
-        const m = pair.get(0), n = pair.get(1);
-        if (m.distance < 0.74 * n.distance) {
-          const p2 = kp2.get(m.queryIdx).pt;
-          const p1 = kp1.get(m.trainIdx).pt;
-          goodPts2.push(p2.x, p2.y);
-          goodPts1.push(p1.x + roiStartX, p1.y);
-        }
-      }
-    }
-
-    if (goodPts1.length >= 16) {
-      const mat2 = cv.matFromArray(goodPts2.length / 2, 1, cv.CV_32FC2, goodPts2);
-      const mat1 = cv.matFromArray(goodPts1.length / 2, 1, cv.CV_32FC2, goodPts1);
-      const inliers = new cv.Mat();
-      const Hmat = cv.findHomography(mat2, mat1, cv.RANSAC, 4.0, inliers);
-
-      if (!Hmat.empty()) {
-        const corners = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, wNext, 0, wNext, H, 0, H]);
-        const warpedCorners = new cv.Mat();
-        cv.perspectiveTransform(corners, warpedCorners, Hmat);
-
-        let maxX = src1.cols;
-        let minLeftWarpedX = src1.cols;
-        for (let c = 0; c < 4; c++) {
-          const wx = warpedCorners.floatAt(c, 0);
-          if (wx > maxX) maxX = Math.ceil(wx);
-          if ((c === 0 || c === 3) && wx < minLeftWarpedX) minLeftWarpedX = Math.max(0, Math.floor(wx));
-        }
-
-        const outW = Math.min(src1.cols + wNext, Math.max(src1.cols, maxX));
-        const warped2 = new cv.Mat();
-        cv.warpPerspective(src2, warped2, Hmat, new cv.Size(outW, H), cv.INTER_LINEAR, cv.BORDER_CONSTANT, new cv.Scalar(0, 0, 0, 0));
-
-        stitchedCanvas = document.createElement('canvas');
-        stitchedCanvas.width = outW;
-        stitchedCanvas.height = H;
-        const outCtx = stitchedCanvas.getContext('2d');
-        outCtx.drawImage(canvasBase, 0, 0);
-
-        const tempC2 = document.createElement('canvas');
-        tempC2.width = outW;
-        tempC2.height = H;
-        cv.imshow(tempC2, warped2);
-
-        const baseImgData = outCtx.getImageData(0, 0, outW, H);
-        const nextImgData = tempC2.getContext('2d').getImageData(0, 0, outW, H);
-        const bD = baseImgData.data;
-        const nD = nextImgData.data;
-
-        const blendStart = Math.max(0, minLeftWarpedX);
-        const blendEnd = src1.cols;
-        const blendSpan = Math.max(1, blendEnd - blendStart);
-
-        for (let y = 0; y < H; y++) {
-          for (let x = blendStart; x < outW; x++) {
-            const idx = (y * outW + x) * 4;
-            const alpha2 = nD[idx + 3];
-            if (alpha2 < 10) continue;
-
-            if (x >= blendEnd || bD[idx + 3] < 10) {
-              bD[idx] = nD[idx];
-              bD[idx + 1] = nD[idx + 1];
-              bD[idx + 2] = nD[idx + 2];
-              bD[idx + 3] = 255;
-            } else {
-              const t = Math.min(1, Math.max(0, (x - blendStart) / blendSpan));
-              const w2 = t * t * (3 - 2 * t);
-              const w1 = 1 - w2;
-              bD[idx] = Math.round(bD[idx] * w1 + nD[idx] * w2);
-              bD[idx + 1] = Math.round(bD[idx + 1] * w1 + nD[idx + 1] * w2);
-              bD[idx + 2] = Math.round(bD[idx + 2] * w1 + nD[idx + 2] * w2);
-              bD[idx + 3] = 255;
-            }
-          }
-        }
-        outCtx.putImageData(baseImgData, 0, 0);
-        warped2.delete();
-        corners.delete();
-        warpedCorners.delete();
-      }
-      Hmat.delete();
-      mat1.delete();
-      mat2.delete();
-      inliers.delete();
-    }
-    bf.delete();
-    knnMatches.delete();
-  }
-
-  src1.delete(); src2.delete(); gray1.delete(); gray2.delete(); gray1Roi.delete();
-  orb.delete(); kp1.delete(); kp2.delete(); des1.delete(); des2.delete(); mask1.delete(); mask2.delete();
-
-  return stitchedCanvas;
-}
-
-async function autoStitchAllZones() {
-  const btn = document.getElementById('btnAutoStitch');
-  if (!window.cvReady || typeof cv === 'undefined' || !cv.ORB) {
-    alert("⏳ Il motore prospettico OpenCV si sta ancora caricando (attendi 2-3 secondi e riprova).");
-    return;
-  }
-  if (btn) btn.innerText = '⏳ Allineamento prospettico in corso...';
-  await new Promise(r => setTimeout(r, 60));
-
-  try {
-    for (const grp of ['PARETE', 'ISOLA']) {
-      const zones = getZonesInGroup(grp).filter(z => z.img);
-      if (zones.length === 0) {
-        gymConfig['stitched_' + grp] = '';
-        continue;
-      }
-
-      const firstImg = await loadImgAsync(zones[0].img);
-      if (!firstImg) continue;
-
-      const TARGET_H = 520;
-      const w0 = Math.max(60, Math.round(TARGET_H * (firstImg.width / Math.max(1, firstImg.height))));
-      let panoCanvas = document.createElement('canvas');
-      panoCanvas.width = w0;
-      panoCanvas.height = TARGET_H;
-      panoCanvas.getContext('2d').drawImage(firstImg, 0, 0, w0, TARGET_H);
-
-      for (let i = 1; i < zones.length; i++) {
-        const nextImg = await loadImgAsync(zones[i].img);
-        if (!nextImg) continue;
-        const merged = stitchTwoImagesPerspectiveCV(panoCanvas, nextImg);
-        if (merged) {
-          panoCanvas = merged;
-        }
-      }
-
-      zones.forEach((z, idx) => {
-        z.panoStartRatio = +(idx / zones.length).toFixed(4);
-        z.panoEndRatio = +((idx + 1) / zones.length).toFixed(4);
-      });
-
-      gymConfig['stitched_' + grp] = panoCanvas.toDataURL('image/jpeg', 0.76);
-    }
-
-    renderClimbPanorama();
-    renderCreatePanorama();
-    if (btn) btn.innerText = '✨ AUTO-UNISCI FOTO PANORAMICA';
-    alert("✅ Fusione prospettica completata! Controlla la parete e premi 'Salva Pianta e Panoramica sul Server'.");
-  } catch (err) {
-    if (btn) btn.innerText = '✨ AUTO-UNISCI FOTO PANORAMICA';
-    alert("Errore durante l'unione: " + err.message);
-  }
-}
-<!-- === FINE BLOCCO 10 - PARTE 1A-2 === -->
-
-
-
-
-
-<!-- === INIZIO BLOCCO 10 - PARTE 1B === -->
 function handleDirectStitchedUpload(group, e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -2843,14 +2569,62 @@ function handleDirectStitchedUpload(group, e) {
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       gymConfig['stitched_' + group] = canvas.toDataURL('image/jpeg', 0.78);
+      renderAdminPanoMap();
       renderClimbPanorama();
       renderCreatePanorama();
+      prepareGhostSliceForZone();
       alert(`✅ Panoramica ${group === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'} caricata! Premi 'Salva Pianta e Panoramica sul Server' per pubblicarla.`);
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
   e.target.value = '';
+}
+
+function onAdminPlanZoneSelectChange() {
+  const sel = document.getElementById('adminPlanZoneSelect');
+  const inp = document.getElementById('adminZoneNameInput');
+  const grpSel = document.getElementById('adminZoneGroupSelect');
+  const posSlider = document.getElementById('adminZonePanoPosSlider');
+  const posVal = document.getElementById('adminZonePanoPosVal');
+  if (!sel || !inp) return;
+  const z = getZoneById(sel.value);
+  const groupZones = getZonesInGroup(z.group || 'PARETE');
+  const idx = groupZones.findIndex(x => x.id === z.id);
+  const px = getZonePanoPercent(z, Math.max(0, idx), groupZones.length);
+
+  inp.value = z.name || '';
+  if (grpSel) grpSel.value = z.group || 'PARETE';
+  if (posSlider) posSlider.value = Math.round(px);
+  if (posVal) posVal.innerText = Math.round(px) + '%';
+  renderAdminPlan();
+  renderAdminPanoMap();
+}
+
+function changeSelectedZoneGroup() {
+  const sel = document.getElementById('adminPlanZoneSelect');
+  const grpSel = document.getElementById('adminZoneGroupSelect');
+  if (!sel || !grpSel) return;
+  const z = getZoneById(sel.value);
+  z.group = grpSel.value === 'ISOLA' ? 'ISOLA' : 'PARETE';
+  populateZoneSelects();
+  renderAdminPlan();
+  renderAdminPanoMap();
+  renderClimbPlan();
+  renderClimbPanorama();
+  renderCreatePanorama();
+}
+
+function changeSelectedZonePanoPos(val) {
+  const sel = document.getElementById('adminPlanZoneSelect');
+  const lbl = document.getElementById('adminZonePanoPosVal');
+  if (!sel) return;
+  const z = getZoneById(sel.value);
+  z.panoX = Number(val);
+  if (lbl) lbl.innerText = z.panoX + '%';
+  renderAdminPanoMap();
+  renderClimbPanorama();
+  renderCreatePanorama();
 }
 
 function renameSelectedZone() {
@@ -2860,6 +2634,7 @@ function renameSelectedZone() {
   const z = getZoneById(sel.value);
   z.name = inp.value.trim() || z.id;
   populateZoneSelects();
+  renderAdminPanoMap();
 }
 
 function renderAdminPlan() {
@@ -2886,6 +2661,56 @@ function renderAdminPlan() {
     layer.appendChild(pin);
   });
 }
+<!-- === FINE BLOCCO 10 - PARTE 1A === -->
+
+<!-- === INIZIO BLOCCO 10 - PARTE 1B === -->
+function renderAdminPanoMap() {
+  const stage = document.getElementById('adminPanoStage');
+  const sel = document.getElementById('adminPlanZoneSelect');
+  if (!stage) return;
+  stage.innerHTML = '';
+
+  const activeZ = getZoneById(sel ? sel.value : 'Z1');
+  const grp = activeZ.group || 'PARETE';
+  const stitchedUrl = gymConfig['stitched_' + grp];
+  if (!stitchedUrl) {
+    stage.innerHTML = `<div style="padding:30px 16px; color:#888; font-size:0.82rem;">Carica prima la panoramica <b>${grp}</b> qui sopra per posizionare i settori.</div>`;
+    return;
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'pano-tile';
+  wrap.style.position = 'relative';
+
+  const img = document.createElement('img');
+  img.src = stitchedUrl;
+  img.onclick = (e) => {
+    const rect = img.getBoundingClientRect();
+    const px = Math.min(98, Math.max(2, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+    const slider = document.getElementById('adminZonePanoPosSlider');
+    if (slider) slider.value = px;
+    changeSelectedZonePanoPos(px);
+  };
+  wrap.appendChild(img);
+
+  const zones = getZonesInGroup(grp);
+  zones.forEach((z, idx) => {
+    const px = getZonePanoPercent(z, idx, zones.length);
+    const badge = document.createElement('div');
+    badge.className = 'pano-tile-badge';
+    badge.style.left = px + '%';
+    badge.style.transform = 'translateX(-50%)';
+    if (z.id === activeZ.id) {
+      badge.style.background = 'var(--primary)';
+      badge.style.borderColor = '#fff';
+      badge.style.zIndex = '10';
+    }
+    badge.innerText = z.name;
+    wrap.appendChild(badge);
+  });
+
+  stage.appendChild(wrap);
+}
 
 document.getElementById('adminPlanImg').addEventListener('click', function(e) {
   const sel = document.getElementById('adminPlanZoneSelect');
@@ -2899,32 +2724,58 @@ document.getElementById('adminPlanImg').addEventListener('click', function(e) {
 });
 
 let ghostStream = null;
+let currentGhostSliceMeta = null;
 
-function loadAdminZoneWallPreview() {
+function prepareGhostSliceForZone() {
   const sel = document.getElementById('adminWallZoneSelect');
-  const img = document.getElementById('adminZoneCurrentImg');
-  if (!sel || !img) return;
-  const z = getZoneById(sel.value);
-  img.src = z.img || '';
+  const imgOut = document.getElementById('adminZoneCurrentImg');
   const ghostImg = document.getElementById('ghostOverlayImg');
-  if (ghostImg) ghostImg.src = z.img || '';
+  if (!sel || !imgOut) return;
+
+  const z = getZoneById(sel.value);
+  const grp = z.group || 'PARETE';
+  const stitchedUrl = gymConfig['stitched_' + grp];
+  if (!stitchedUrl) {
+    imgOut.src = '';
+    if (ghostImg) ghostImg.src = '';
+    currentGhostSliceMeta = null;
+    return;
+  }
+
+  const zones = getZonesInGroup(grp);
+  const idx = zones.findIndex(x => x.id === z.id);
+  const centerPct = getZonePanoPercent(z, Math.max(0, idx), zones.length);
+
+  const baseImg = new Image();
+  baseImg.onload = () => {
+    const sliceW = Math.min(baseImg.width, Math.max(180, Math.round(baseImg.height * 1.15)));
+    const centerPx = Math.round((centerPct / 100) * baseImg.width);
+    const startX = Math.min(Math.max(0, baseImg.width - sliceW), Math.max(0, centerPx - Math.round(sliceW / 2)));
+
+    const c = document.createElement('canvas');
+    c.width = sliceW;
+    c.height = baseImg.height;
+    c.getContext('2d').drawImage(baseImg, startX, 0, sliceW, baseImg.height, 0, 0, sliceW, baseImg.height);
+    const sliceDataUrl = c.toDataURL('image/jpeg', 0.8);
+
+    imgOut.src = sliceDataUrl;
+    if (ghostImg) ghostImg.src = sliceDataUrl;
+    currentGhostSliceMeta = { grp, startX, sliceW, zoneId: z.id };
+  };
+  baseImg.src = stitchedUrl;
 }
 
 async function startGhostCamera() {
-  const sel = document.getElementById('adminWallZoneSelect');
-  const z = getZoneById(sel ? sel.value : 'Z1');
+  prepareGhostSliceForZone();
+  if (!currentGhostSliceMeta) return alert("⚠️ Carica prima la foto panoramica nella sezione 1!");
   const box = document.getElementById('ghostCameraBox');
   const video = document.getElementById('ghostVideo');
-  const ghostImg = document.getElementById('ghostOverlayImg');
-  if (!box || !video) return;
-
   try {
     ghostStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
       audio: false
     });
     video.srcObject = ghostStream;
-    ghostImg.src = z.img || '';
     updateGhostOpacity(document.getElementById('ghostOpacitySlider').value || 45);
     box.style.display = 'block';
   } catch (err) {
@@ -2948,57 +2799,79 @@ function stopGhostCamera() {
   if (box) box.style.display = 'none';
 }
 
-function applyNewZonePhotoDataUrl(dataUrl) {
-  const sel = document.getElementById('adminWallZoneSelect');
-  const z = getZoneById(sel ? sel.value : 'Z1');
-  z.img = dataUrl;
-  loadAdminZoneWallPreview();
-  renderClimbPlan();
-  renderClimbPanorama();
-  renderCreatePanorama();
+function blendPatchIntoPanorama(patchSource) {
+  if (!currentGhostSliceMeta) return;
+  const { grp, startX, sliceW, zoneId } = currentGhostSliceMeta;
+  const stitchedUrl = gymConfig['stitched_' + grp];
+  if (!stitchedUrl) return;
 
-  const archChk = document.getElementById('archiveOldBouldersChk');
-  if (archChk && archChk.checked) {
-    bouldersData.forEach(b => {
-      if (b.zoneId === z.id) {
-        b.isOldWall = true;
-        if (useCloud) db.ref('gym_boulders/' + b.id + '/isOldWall').set(true);
+  const baseImg = new Image();
+  baseImg.onload = () => {
+    const W = baseImg.width;
+    const H = baseImg.height;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(baseImg, 0, 0);
+
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = sliceW;
+    pCanvas.height = H;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.drawImage(patchSource, 0, 0, sliceW, H);
+
+    const pData = pCtx.getImageData(0, 0, sliceW, H);
+    const d = pData.data;
+    const feather = Math.max(12, Math.round(sliceW * 0.12));
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < sliceW; x++) {
+        let alpha = 1;
+        if (startX > 0 && x < feather) alpha = x / feather;
+        else if (startX + sliceW < W && x > sliceW - feather) alpha = (sliceW - x) / feather;
+        d[(y * sliceW + x) * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, alpha)));
       }
-    });
-    archChk.checked = false;
-    renderBoulders();
-  }
+    }
+    pCtx.putImageData(pData, 0, 0);
+    ctx.drawImage(pCanvas, startX, 0);
+
+    gymConfig['stitched_' + grp] = c.toDataURL('image/jpeg', 0.78);
+    prepareGhostSliceForZone();
+    renderAdminPanoMap();
+    renderClimbPanorama();
+    renderCreatePanorama();
+
+    const archChk = document.getElementById('archiveOldBouldersChk');
+    if (archChk && archChk.checked) {
+      bouldersData.forEach(b => {
+        if (b.zoneId === zoneId) {
+          b.isOldWall = true;
+          if (useCloud) db.ref('gym_boulders/' + b.id + '/isOldWall').set(true);
+        }
+      });
+      archChk.checked = false;
+      renderBoulders();
+    }
+    alert("✅ Settore fuso nella panoramica! Premi 'Salva Panoramica Aggiornata' per pubblicarlo.");
+  };
+  baseImg.src = stitchedUrl;
 }
 
 function captureGhostPhoto() {
   const video = document.getElementById('ghostVideo');
   if (!video || !video.videoWidth) return;
-  const canvas = document.createElement('canvas');
-  const MAX_W = 1100;
-  const scale = Math.min(1, MAX_W / video.videoWidth);
-  canvas.width = video.videoWidth * scale;
-  canvas.height = video.videoHeight * scale;
-  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-  applyNewZonePhotoDataUrl(canvas.toDataURL('image/jpeg', 0.72));
+  blendPatchIntoPanorama(video);
   stopGhostCamera();
-  alert("✅ Nuova foto acquisita! Premi 'Salva Foto Parete sul Server'.");
 }
 
-function handleZoneWallFileUpload(e) {
+function handleZonePatchFileUpload(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
+  if (!currentGhostSliceMeta) prepareGhostSliceForZone();
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const MAX_W = 1100;
-      const scale = Math.min(1, MAX_W / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      applyNewZonePhotoDataUrl(canvas.toDataURL('image/jpeg', 0.72));
-    };
+    img.onload = () => blendPatchIntoPanorama(img);
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
@@ -3010,7 +2883,7 @@ function saveGymConfig() {
     localStorage.setItem('gym_layout', JSON.stringify(gymConfig));
     if (useCloud) db.ref('gym_config/layout').set(gymConfig);
     refreshAllPlanAndZoneUI();
-    alert("✅ Pianta e foto pareti salvate sul server!");
+    alert("✅ Pianta e panoramica salvate sul server!");
   } catch (err) {
     alert("Errore salvataggio: " + err.message);
   }
