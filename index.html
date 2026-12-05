@@ -581,7 +581,7 @@
 
 
 
-<!-- === INIZIO BLOCCO 5 - PARTE 2B === -->
+<!-- === INIZIO BLOCCO 5 - PARTE 2B (1/2) === -->
       <button id="accAdminUsersBtn" class="acc-btn" onclick="toggleAccordion('admin', 'Users')">
         <span>👥 3. Gestione Utenti, Ruoli &amp; Permessi</span><span>▶</span>
       </button>
@@ -629,10 +629,24 @@
           <button class="btn btn-danger btn-sm" style="width:100%; height:40px; margin-top:8px;" onclick="purgeBouldersByDateRange()">🗑️ Elimina Boulder nel Periodo</button>
         </div>
       </div>
+
+      <button id="accAdminEventBtn" class="acc-btn" onclick="toggleAccordion('admin', 'Event')">
+        <span>🏆 5. Gestione Evento / Gara</span><span>▶</span>
+      </button>
+      <div id="accAdminEventBody" class="card" style="display:none;">
+        <div id="adminEventStatusBox" style="background:#161616; border:1px solid #333; border-radius:8px; padding:10px; margin-bottom:10px; font-size:0.84rem;">
+          Nessun evento configurato.
+        </div>
+        <label style="margin-top:0;">Nome Evento</label>
+        <input type="text" id="adminEventNameInput" placeholder="ES. RADUNO MONKEYS" style="text-transform:uppercase; margin-bottom:8px;" oninput="this.value = this.value.toUpperCase();">
+        <button class="btn btn-info" style="margin-top:0;" onclick="openEventBoulderPicker()">🏆 NUOVO EVENTO (Scegli Boulder)</button>
+        <button class="btn btn-primary" style="margin-top:8px;" onclick="saveGymEventConfig()">💾 SALVA EVENTO</button>
+        <button id="btnToggleEventActive" class="btn btn-success" style="margin-top:8px;" onclick="toggleGymEventActive()">▶️ COMINCIA EVENTO</button>
+      </div>
     </div>
   </div>
 </div>
-
+<!-- === BLOCCO 5 - PARTE 2B (2/2) === -->
 <div id="closeVoteModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:2500; align-items:center; justify-content:center; padding:16px;">
   <div class="card" style="max-width:400px; width:100%; text-align:center; border:2px solid var(--success); margin:0;">
     <h3 style="color:var(--success); margin:0 0 4px 0;">🎉 BOULDER CHIUSO!</h3>
@@ -658,6 +672,7 @@
     <button class="btn btn-secondary" style="margin-top:8px;" onclick="closeCloseVoteModal()">✖ Annulla</button>
   </div>
 </div>
+
 <div id="loginModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.95); z-index:999; align-items:flex-start; justify-content:center; padding:18px 16px; overflow-y:auto;">
   <div class="card" style="max-width:400px; width:100%; text-align:center; border:2px solid var(--primary); margin-bottom:160px;">
     <img src="logo.png" alt="Logo Monkeys Planet" style="width:72px; height:72px; object-fit:contain; background:#fff; border-radius:14px; padding:4px; margin:0 auto 8px auto; display:block;">
@@ -691,6 +706,33 @@
   </div>
 </div>
 
+<div id="eventPickerModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.94); z-index:2700; align-items:center; justify-content:center; padding:14px;">
+  <div class="card" style="max-width:460px; width:100%; max-height:86vh; display:flex; flex-direction:column; border:2px solid var(--accent); margin:0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+      <b style="color:var(--accent); font-size:1rem;">🏆 Seleziona Boulder Evento</b>
+      <span id="eventPickerCount" class="badge" style="background:var(--primary); color:#fff;">0 scelti</span>
+    </div>
+    <div class="row" style="margin-bottom:8px;">
+      <select id="eventPickerGradeFilter" style="margin-top:0; height:38px;" onchange="renderEventPickerList()">
+        <option value="ALL">Tutti i Colori</option>
+        <option value="Bianco">Bianco</option>
+        <option value="Blu">Blu</option>
+        <option value="Verde">Verde</option>
+        <option value="Giallo">Giallo</option>
+        <option value="Rosso">Rosso</option>
+        <option value="Nero">Nero</option>
+      </select>
+      <input type="text" id="eventPickerSearch" style="margin-top:0; height:38px;" placeholder="🔍 Cerca boulder..." oninput="renderEventPickerList()">
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+      <button class="btn btn-secondary btn-sm" style="width:100%; height:34px;" onclick="selectAllVisibleEventBoulders(true)">☑️ Seleziona Visibili</button>
+      <button class="btn btn-secondary btn-sm" style="width:100%; height:34px;" onclick="selectAllVisibleEventBoulders(false)">⬜ Deseleziona Tutti</button>
+    </div>
+    <div id="eventPickerList" style="overflow-y:auto; flex:1; border:1px solid #333; border-radius:8px; padding:6px; background:#141414;"></div>
+    <button class="btn btn-success" style="margin-top:10px;" onclick="confirmEventBoulderPicker()">✅ CONFERMA SELEZIONE E TORNA</button>
+  </div>
+</div>
+
 <div id="htmlDocModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.94); z-index:3000; flex-direction:column; padding:12px;">
   <div style="max-width:800px; width:100%; margin:0 auto; display:flex; justify-content:space-between; align-items:center; background:#1e1e1e; padding:10px 14px; border-radius:12px 12px 0 0; border:1px solid #333;">
     <b id="htmlDocModalTitle" style="color:var(--accent); font-size:0.95rem;">Documento</b>
@@ -699,6 +741,7 @@
   <iframe id="htmlDocFrame" style="max-width:800px; width:100%; flex:1; margin:0 auto; border:1px solid #333; border-top:none; background:#fff; border-radius:0 0 12px 12px;"></iframe>
 </div>
 <!-- === FINE BLOCCO 5 - PARTE 2B === -->
+
 
 
 
@@ -848,7 +891,8 @@ function updateGymPermsVisibility() {
     switchTab('climb', document.getElementById('nav-climb'));
   }
 
-  const showBananas = canCurrentUserSeeGymBananas();
+  const isEventActive = (typeof gymEventConfig !== 'undefined') && gymEventConfig && gymEventConfig.active === true;
+  const showBananas = canCurrentUserSeeGymBananas() || isEventActive;
   const rankBtn = document.getElementById('accTrainRankBtn');
   const rankBody = document.getElementById('accTrainRankBody');
   const stopBtn = document.getElementById('accTrainStopBtn');
@@ -962,8 +1006,11 @@ function completeLogin(validName) {
 
 
 
+
 <!-- === INIZIO BLOCCO 7 - PARTE 1 === -->
 <script>
+let gymEventConfig = JSON.parse(localStorage.getItem('gym_event_cfg') || '{"name":"","active":false,"startedAt":0,"boulderIds":[]}');
+
 function initAppData() {
   if (useCloud) {
     db.ref('gym_config/defaultPerms').on('value', snap => {
@@ -973,6 +1020,18 @@ function initAppData() {
         enforceGymBlockCheck();
         updateGymPermsVisibility();
       }
+    });
+
+    db.ref('gym_config/event').on('value', snap => {
+      const val = snap.val();
+      gymEventConfig = val
+        ? { name: val.name || '', active: val.active === true, startedAt: Number(val.startedAt) || 0, boulderIds: Array.isArray(val.boulderIds) ? val.boulderIds : [] }
+        : { name: '', active: false, startedAt: 0, boulderIds: [] };
+      localStorage.setItem('gym_event_cfg', JSON.stringify(gymEventConfig));
+      if (typeof syncEventUIState === 'function') syncEventUIState();
+      updateGymPermsVisibility();
+      renderBoulders();
+      if (typeof renderLeaderboard === 'function') renderLeaderboard();
     });
 
     db.ref('users').on('value', snap => {
@@ -1419,20 +1478,26 @@ function isBoulderNewBadge(r) {
 <!-- === INIZIO BLOCCO 8 - PARTE 1B-1 === -->
 let lastFilteredBoulders = [];
 
-function onGradeRangeChange() {
-  const fromSel = document.getElementById('gradeFromSelect');
-  const toSel = document.getElementById('gradeToSelect');
-  if (fromSel && toSel) {
-    const iFrom = BOULDER_GRADES.indexOf(fromSel.value);
-    const iTo = BOULDER_GRADES.indexOf(toSel.value);
-    if (iFrom > iTo) toSel.value = fromSel.value;
+function onGradeRangeChange(changed) {
+  const minSel = document.getElementById('gradeMinSelect');
+  const maxSel = document.getElementById('gradeMaxSelect');
+  if (minSel && maxSel) {
+    const iMin = BOULDER_GRADES.indexOf(minSel.value);
+    const iMax = BOULDER_GRADES.indexOf(maxSel.value);
+    if (iMin > iMax) {
+      if (changed === 'min') maxSel.value = minSel.value;
+      else minSel.value = maxSel.value;
+    }
   }
   renderBoulders();
 }
 
 function getFilteredBouldersList() {
-  const fromGrade = document.getElementById('gradeFromSelect') ? document.getElementById('gradeFromSelect').value : 'Bianco';
-  const toGrade = document.getElementById('gradeToSelect') ? document.getElementById('gradeToSelect').value : 'Nero';
+  const isEventActive = (typeof gymEventConfig !== 'undefined') && gymEventConfig && gymEventConfig.active === true;
+  const eventSet = isEventActive ? new Set(gymEventConfig.boulderIds || []) : null;
+
+  const fromGrade = document.getElementById('gradeMinSelect') ? document.getElementById('gradeMinSelect').value : 'Bianco';
+  const toGrade = document.getElementById('gradeMaxSelect') ? document.getElementById('gradeMaxSelect').value : 'Nero';
   const idxFrom = Math.max(0, BOULDER_GRADES.indexOf(fromGrade));
   const idxTo = BOULDER_GRADES.indexOf(toGrade) === -1 ? BOULDER_GRADES.length - 1 : BOULDER_GRADES.indexOf(toGrade);
 
@@ -1442,11 +1507,15 @@ function getFilteredBouldersList() {
   const pData = getPersonalData();
 
   let filtered = bouldersData.filter(r => {
+    if (isEventActive && !eventSet.has(r.id)) return false;
+
     const zObj = getZoneById(r.zoneId);
-    if (selectedZoneFilter !== 'ALL') {
-      if (r.zoneId !== selectedZoneFilter) return false;
-    } else {
-      if ((zObj.group || 'PARETE') !== climbAreaGroup) return false;
+    if (!isEventActive) {
+      if (selectedZoneFilter !== 'ALL') {
+        if (r.zoneId !== selectedZoneFilter) return false;
+      } else {
+        if ((zObj.group || 'PARETE') !== climbAreaGroup) return false;
+      }
     }
 
     const gIdx = BOULDER_GRADES.indexOf(r.grade);
@@ -1573,20 +1642,19 @@ function renderClimbPanorama() {
 
 
 
-
-
-
-
 <!-- === INIZIO BLOCCO 8 - PARTE 1B-2 (1/2) === -->
 function renderBoulders() {
-  const fromGrade = document.getElementById('gradeFromSelect') ? document.getElementById('gradeFromSelect').value : 'Bianco';
-  const toGrade = document.getElementById('gradeToSelect') ? document.getElementById('gradeToSelect').value : 'Nero';
+  const isEventActive = (typeof gymEventConfig !== 'undefined') && gymEventConfig && gymEventConfig.active === true;
+  const fromGrade = document.getElementById('gradeMinSelect') ? document.getElementById('gradeMinSelect').value : 'Bianco';
+  const toGrade = document.getElementById('gradeMaxSelect') ? document.getElementById('gradeMaxSelect').value : 'Nero';
   const search = (document.getElementById('searchInput') ? document.getElementById('searchInput').value : '').trim();
   const pData = getPersonalData();
 
-  const areaLabel = selectedZoneFilter !== 'ALL'
-    ? getZoneById(selectedZoneFilter).name
-    : (climbAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale');
+  const areaLabel = isEventActive
+    ? `🏆 ${gymEventConfig.name || 'EVENTO'}`
+    : (selectedZoneFilter !== 'ALL'
+        ? getZoneById(selectedZoneFilter).name
+        : (climbAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale'));
 
   const gradeLabel = (fromGrade === 'Bianco' && toGrade === 'Nero')
     ? 'Tutti i Gradi'
@@ -1612,9 +1680,17 @@ function renderBoulders() {
     climbPage.insertBefore(pCard, list);
   }
 
-  const showBananas = canCurrentUserSeeGymBananas();
+  const showBananas = canCurrentUserSeeGymBananas() || isEventActive;
   const repeatMap = (showBananas && typeof buildBoulderRepeatCounts === 'function') ? buildBoulderRepeatCounts() : {};
-  list.innerHTML = filtered.length === 0 ? '<div class="card" style="text-align:center;color:#888">Nessun boulder trovato in questa selezione.</div>' : '';
+
+  let headerBannerHtml = '';
+  if (isEventActive) {
+    headerBannerHtml = `<div style="background:rgba(255,214,0,0.14); border:1.5px solid var(--warn); color:var(--warn); border-radius:8px; padding:9px 12px; margin-bottom:10px; text-align:center; font-weight:bold; font-size:0.86rem;">
+      🏆 EVENTO IN CORSO: ${gymEventConfig.name || 'GARA MONKEYS'} (${filtered.length} boulder)
+    </div>`;
+  }
+
+  list.innerHTML = headerBannerHtml + (filtered.length === 0 ? '<div class="card" style="text-align:center;color:#888">Nessun boulder trovato in questa selezione.</div>' : '');
 
   const myRole = getUserRoleInfo(currentUser);
   let insertedActive = false;
@@ -1683,6 +1759,7 @@ function renderBoulders() {
   }
   renderClimbPanorama();
 }
+
 <!-- === BLOCCO 8 - PARTE 1B-2 (2/2) === -->
 function closePlayerCard() {
   activeBoulder = null;
@@ -2305,7 +2382,7 @@ function confirmCloseAndVote() {
 
 
 
-<!-- === INIZIO BLOCCO 9 - PARTE 1 === -->
+<!-- === INIZIO BLOCCO 9 - PARTE 1 (1/2) === -->
 const BOULDER_BASE_BANANAS = {
   "Bianco": 150,
   "Blu": 300,
@@ -2317,6 +2394,7 @@ const BOULDER_BASE_BANANAS = {
 
 let rankFilterGender = 'M';
 let rankGenderInitialized = false;
+let rankScopeMode = 'EVENT'; // 'EVENT' | 'GENERAL'
 
 function isClosedEligibleForBananas(c) {
   if (!c || !c.id) return false;
@@ -2324,14 +2402,24 @@ function isClosedEligibleForBananas(c) {
   return (Number(c.ts) || 0) > gymBananasResetAt;
 }
 
-function buildBoulderRepeatCounts() {
+function isClosedEligibleForEvent(c) {
+  if (!c || !c.id) return false;
+  if (!gymEventConfig || !gymEventConfig.active) return false;
+  const evSet = new Set(gymEventConfig.boulderIds || []);
+  if (!evSet.has(c.id)) return false;
+  const startTs = Number(gymEventConfig.startedAt) || 0;
+  return (Number(c.ts) || 0) >= startTs;
+}
+
+function buildBoulderRepeatCounts(eventOnly = false) {
   const counts = {};
   Object.keys(usersRegistry || {}).forEach(uKey => {
     const u = usersRegistry[uKey];
     const closed = (u && u.gymPersonalData && Array.isArray(u.gymPersonalData.closed)) ? u.gymPersonalData.closed : [];
     const seen = {};
     closed.forEach(c => {
-      if (isClosedEligibleForBananas(c) && !seen[c.id]) {
+      const ok = eventOnly ? isClosedEligibleForEvent(c) : isClosedEligibleForBananas(c);
+      if (ok && !seen[c.id]) {
         seen[c.id] = true;
         counts[c.id] = (counts[c.id] || 0) + 1;
       }
@@ -2357,10 +2445,11 @@ function getTriesBonusMultiplier(tries) {
 
 function setRankFilter(kind, val) {
   if (kind === 'gender') rankFilterGender = val;
+  if (kind === 'scope') rankScopeMode = val;
   renderLeaderboard();
 }
 
-function computeUserGymBananas(userKey, repeatMap) {
+function computeUserGymBananas(userKey, repeatMap, eventOnly = false) {
   const u = usersRegistry[userKey];
   if (!u || !u.gymPersonalData || !Array.isArray(u.gymPersonalData.closed)) {
     return { total: 0, count: 0, items: [] };
@@ -2369,7 +2458,8 @@ function computeUserGymBananas(userKey, repeatMap) {
   const items = [];
 
   u.gymPersonalData.closed.forEach(c => {
-    if (!isClosedEligibleForBananas(c)) return;
+    const ok = eventOnly ? isClosedEligibleForEvent(c) : isClosedEligibleForBananas(c);
+    if (!ok) return;
     const reps = repeatMap[c.id] || 1;
     const val = getBoulderCurrentBananas(c.grade, reps);
     const mult = getTriesBonusMultiplier(c.tries);
@@ -2388,10 +2478,17 @@ function computeUserGymBananas(userKey, repeatMap) {
   items.sort((a, b) => b.pts - a.pts);
   return { total, count, items };
 }
-
+<!-- === BLOCCO 9 - PARTE 1 (2/2) === -->
 function renderLeaderboard() {
   const box = document.getElementById('leaderboardList');
   if (!box) return;
+
+  const isEventActive = gymEventConfig && gymEventConfig.active === true;
+  const canSeeGeneral = canCurrentUserSeeGymBananas();
+  if (!isEventActive) rankScopeMode = 'GENERAL';
+  else if (!canSeeGeneral) rankScopeMode = 'EVENT';
+
+  const useEventOnly = isEventActive && (rankScopeMode === 'EVENT');
 
   if (!rankGenderInitialized) {
     const myKey = (currentUser || '').toLowerCase();
@@ -2409,25 +2506,41 @@ function renderLeaderboard() {
     btn.style.borderColor = rankFilterGender === g ? 'var(--danger)' : '#3f3f3f';
   });
 
-  const repeatMap = buildBoulderRepeatCounts();
+  const repeatMap = buildBoulderRepeatCounts(useEventOnly);
   const rows = [];
 
   Object.keys(usersRegistry || {}).forEach(uKey => {
     const u = usersRegistry[uKey];
     if (!u || u.gender !== rankFilterGender) return;
-    const br = computeUserGymBananas(uKey, repeatMap);
+    const br = computeUserGymBananas(uKey, repeatMap, useEventOnly);
+    if (useEventOnly && br.count === 0) return;
     rows.push({ key: uKey, name: u.name || uKey, total: br.total, count: br.count });
   });
 
   rows.sort((a, b) => (b.total !== a.total) ? (b.total - a.total) : (b.count - a.count));
 
+  let scopeBarHtml = '';
+  if (isEventActive) {
+    scopeBarHtml = `
+      <div style="background:rgba(255,214,0,0.12); border:1px solid var(--warn); border-radius:8px; padding:7px 10px; margin-bottom:8px; text-align:center; font-size:0.8rem; color:var(--warn); font-weight:bold;">
+        🏆 CLASSIFICA EVENTO: ${gymEventConfig.name || 'GARA'}
+      </div>`;
+    if (canSeeGeneral) {
+      scopeBarHtml += `
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+          <button class="btn ${useEventOnly ? 'btn-warn' : 'btn-secondary'} btn-sm" style="width:100%; height:34px;" onclick="setRankFilter('scope', 'EVENT')">🏆 Evento</button>
+          <button class="btn ${!useEventOnly ? 'btn-warn' : 'btn-secondary'} btn-sm" style="width:100%; height:34px;" onclick="setRankFilter('scope', 'GENERAL')">🍌 Sala Generale</button>
+        </div>`;
+    }
+  }
+
   if (rows.length === 0) {
-    box.innerHTML = '<div style="text-align:center; color:#888; font-size:0.85rem; padding:14px;">Nessun atleta in questa categoria.</div>';
+    box.innerHTML = scopeBarHtml + '<div style="text-align:center; color:#888; font-size:0.85rem; padding:14px;">Nessun atleta con chiusure registrate in questa classifica.</div>';
     return;
   }
 
   const myKey = (currentUser || '').toLowerCase();
-  box.innerHTML = '';
+  box.innerHTML = scopeBarHtml;
   rows.forEach((row, idx) => {
     const pos = idx + 1;
     const isMe = row.key === myKey;
@@ -2435,7 +2548,7 @@ function renderLeaderboard() {
     const borderCol = isMe ? 'var(--accent)' : (pos === 1 ? '#ffd600' : '#333');
     const div = document.createElement('div');
     div.style.cssText = `background:#161616; border:1px solid ${borderCol}; border-left:5px solid ${borderCol}; border-radius:8px; padding:9px 12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;`;
-    div.onclick = () => openRankUserDetail(row.key);
+    div.onclick = () => openRankUserDetail(row.key, useEventOnly);
     div.innerHTML = `
       <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
         <span style="font-size:1rem; font-weight:900; min-width:30px; text-align:center; color:${pos <= 3 ? 'var(--warn)' : '#aaa'};">${medal}</span>
@@ -2449,13 +2562,13 @@ function renderLeaderboard() {
   });
 }
 
-function openRankUserDetail(userKey) {
+function openRankUserDetail(userKey, eventOnly = false) {
   const u = usersRegistry[userKey];
   if (!u) return;
-  const repeatMap = buildBoulderRepeatCounts();
-  const br = computeUserGymBananas(userKey, repeatMap);
+  const repeatMap = buildBoulderRepeatCounts(eventOnly);
+  const br = computeUserGymBananas(userKey, repeatMap, eventOnly);
   document.getElementById('rankDetailTitle').innerText = (u.gender === 'F' ? '👩 ' : '👨 ') + (u.name || userKey);
-  document.getElementById('rankDetailSub').innerText = `Classifica Sala Boulder • Totale: ${br.total} 🍌 (${br.count} chiusure)`;
+  document.getElementById('rankDetailSub').innerText = `${eventOnly ? ('🏆 ' + (gymEventConfig.name || 'Evento')) : 'Sala Boulder'} • Totale: ${br.total} 🍌 (${br.count} chiusure)`;
   const listEl = document.getElementById('rankDetailList');
   listEl.innerHTML = br.items.length === 0
     ? '<div style="color:#888; font-size:0.84rem; text-align:center; padding:12px;">Nessuna chiusura registrata.</div>'
@@ -2466,6 +2579,7 @@ function openRankUserDetail(userKey) {
   document.getElementById('rankDetailModal').style.display = 'flex';
 }
 <!-- === FINE BLOCCO 9 - PARTE 1 === -->
+
 
 
 <!-- === INIZIO BLOCCO 9 - PARTE 2 === -->
@@ -2600,6 +2714,7 @@ function unlockAdmin() {
     renderAdminPanoMap();
     prepareGhostSliceForZone();
     renderUsersAdminList();
+    if (typeof syncEventUIState === 'function') syncEventUIState();
     renderBoulders();
   } else {
     alert("❌ Password Gestore errata!");
@@ -2609,7 +2724,7 @@ function unlockAdmin() {
 function toggleAccordion(group, section) {
   const map = {
     train: ['Stats', 'Rank', 'Stop', 'Timer'],
-    admin: ['Plan', 'Wall', 'Users', 'Sec']
+    admin: ['Plan', 'Wall', 'Users', 'Sec', 'Event']
   };
   (map[group] || []).forEach(s => {
     const btn = document.getElementById('acc' + (group === 'train' ? 'Train' : 'Admin') + s + 'Btn');
@@ -2625,6 +2740,7 @@ function toggleAccordion(group, section) {
     if (shouldOpen && group === 'admin' && s === 'Plan') { renderAdminPlan(); renderAdminPanoMap(); }
     if (shouldOpen && group === 'admin' && s === 'Wall') prepareGhostSliceForZone();
     if (shouldOpen && group === 'admin' && s === 'Users') renderUsersAdminList();
+    if (shouldOpen && group === 'admin' && s === 'Event' && typeof syncEventUIState === 'function') syncEventUIState();
   });
 }
 
@@ -2794,6 +2910,7 @@ function renderAdminPlan() {
   });
 }
 <!-- === FINE BLOCCO 10 - PARTE 1A === -->
+
 
 
 <!-- === INIZIO BLOCCO 10 - PARTE 1B === -->
@@ -3115,7 +3232,7 @@ function toggleGymUserBananaPerm(key) {
   updateGymPermsVisibility();
   renderBoulders();
 }
-<!-- === BLOCCO 10 - PARTE 2 (2/2) === -->
+<!-- === BLOCCO 10 - PARTE 2 (SEZIONE 2 - 1/2) === -->
 function setUserRoleAdmin(key, role) {
   if (!isAdmin || !usersRegistry[key]) return;
   const isStaff = role === 'staff';
@@ -3245,12 +3362,187 @@ function purgeBouldersByDateRange() {
   }
   alert(`✅ Eliminati ${toDelete.length} boulder.`);
 }
+<!-- === BLOCCO 10 - PARTE 2 (SEZIONE 2 - 2/2) === -->
+let draftEventBoulderIds = [];
+
+function syncEventUIState() {
+  const statusBox = document.getElementById('adminEventStatusBox');
+  const nameInp = document.getElementById('adminEventNameInput');
+  const toggleBtn = document.getElementById('btnToggleEventActive');
+  if (!statusBox || !toggleBtn) return;
+
+  const isActive = gymEventConfig && gymEventConfig.active === true;
+  const ids = (gymEventConfig && Array.isArray(gymEventConfig.boulderIds)) ? gymEventConfig.boulderIds : [];
+  if (nameInp && document.activeElement !== nameInp) {
+    nameInp.value = gymEventConfig.name || '';
+  }
+
+  if (isActive) {
+    statusBox.style.borderColor = 'var(--success)';
+    statusBox.innerHTML = `🟢 <b style="color:var(--success);">EVENTO IN CORSO:</b> ${gymEventConfig.name || 'GARA'}<br><span style="color:var(--muted);">Boulder attivi: <b>${ids.length}</b> • Classifica Evento attiva.</span>`;
+    toggleBtn.className = 'btn btn-danger';
+    toggleBtn.innerText = '⏹️ TERMINA EVENTO';
+  } else {
+    statusBox.style.borderColor = '#333';
+    statusBox.innerHTML = ids.length > 0
+      ? `🟡 <b>Evento pronto (non avviato):</b> ${gymEventConfig.name || 'Senza nome'}<br><span style="color:var(--muted);">Boulder selezionati: <b>${ids.length}</b></span>`
+      : `Nessun evento configurato.`;
+    toggleBtn.className = 'btn btn-success';
+    toggleBtn.innerText = '▶️ COMINCIA EVENTO';
+  }
+}
+
+function openEventBoulderPicker() {
+  if (!isAdmin) return;
+  draftEventBoulderIds = [...((gymEventConfig && gymEventConfig.boulderIds) || [])];
+  document.getElementById('eventPickerGradeFilter').value = 'ALL';
+  document.getElementById('eventPickerSearch').value = '';
+  renderEventPickerList();
+  document.getElementById('eventPickerModal').style.display = 'flex';
+}
+
+function renderEventPickerList() {
+  const listEl = document.getElementById('eventPickerList');
+  const countEl = document.getElementById('eventPickerCount');
+  if (!listEl) return;
+
+  const gFilter = document.getElementById('eventPickerGradeFilter').value;
+  const q = document.getElementById('eventPickerSearch').value.trim().toLowerCase();
+  const selSet = new Set(draftEventBoulderIds);
+  if (countEl) countEl.innerText = `${selSet.size} scelti`;
+
+  const items = bouldersData
+    .filter(r => {
+      if (gFilter !== 'ALL' && r.grade !== gFilter) return false;
+      if (q) {
+        const zName = getZoneById(r.zoneId).name;
+        const hay = [r.name, r.grade, r.author, zName].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => BOULDER_GRADES.indexOf(a.grade) - BOULDER_GRADES.indexOf(b.grade));
+
+  listEl.innerHTML = '';
+  items.forEach(r => {
+    const checked = selSet.has(r.id);
+    const badgeStyle = getBoulderBadgeStyle(r.grade);
+    const zName = getZoneById(r.zoneId).name;
+    const row = document.createElement('div');
+    row.style.cssText = `display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; margin-bottom:5px; border-radius:7px; background:${checked ? '#242b24' : '#1e1e1e'}; border:1px solid ${checked ? 'var(--success)' : '#2f2f2f'}; cursor:pointer;`;
+    row.onclick = () => {
+      const idx = draftEventBoulderIds.indexOf(r.id);
+      if (idx === -1) draftEventBoulderIds.push(r.id);
+      else draftEventBoulderIds.splice(idx, 1);
+      renderEventPickerList();
+    };
+    row.innerHTML = `
+      <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+        <span style="font-size:1.1rem;">${checked ? '☑️' : '⬜'}</span>
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:bold; font-size:0.86rem; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.name}</div>
+          <div style="font-size:0.72rem; color:var(--muted);">${zName} &bull; ${r.author || 'Anonimo'}</div>
+        </div>
+      </div>
+      <span class="badge" style="${badgeStyle} flex-shrink:0;">${r.grade}</span>`;
+    listEl.appendChild(row);
+  });
+}
+
+function selectAllVisibleEventBoulders(selectAll) {
+  if (!selectAll) {
+    draftEventBoulderIds = [];
+    renderEventPickerList();
+    return;
+  }
+  const gFilter = document.getElementById('eventPickerGradeFilter').value;
+  const q = document.getElementById('eventPickerSearch').value.trim().toLowerCase();
+  const selSet = new Set(draftEventBoulderIds);
+  bouldersData.forEach(r => {
+    if (gFilter !== 'ALL' && r.grade !== gFilter) return;
+    if (q) {
+      const zName = getZoneById(r.zoneId).name;
+      const hay = [r.name, r.grade, r.author, zName].join(' ').toLowerCase();
+      if (!hay.includes(q)) return;
+    }
+    selSet.add(r.id);
+  });
+  draftEventBoulderIds = Array.from(selSet);
+  renderEventPickerList();
+}
+
+function confirmEventBoulderPicker() {
+  gymEventConfig.boulderIds = [...draftEventBoulderIds];
+  const inp = document.getElementById('adminEventNameInput');
+  if (inp) gymEventConfig.name = inp.value.trim().toUpperCase();
+  document.getElementById('eventPickerModal').style.display = 'none';
+  syncEventUIState();
+}
+
+function saveGymEventConfig() {
+  if (!isAdmin) return;
+  const inp = document.getElementById('adminEventNameInput');
+  const evName = inp ? inp.value.trim().toUpperCase() : '';
+  if (!evName) return alert("⚠️ Inserisci il Nome dell'Evento!");
+  if (!gymEventConfig.boulderIds || gymEventConfig.boulderIds.length === 0) {
+    return alert("⚠️ Seleziona almeno un boulder con 'Nuovo Evento'!");
+  }
+  gymEventConfig.name = evName;
+  localStorage.setItem('gym_event_cfg', JSON.stringify(gymEventConfig));
+  if (useCloud) db.ref('gym_config/event').set(gymEventConfig);
+  syncEventUIState();
+  alert(`✅ Evento "${evName}" salvato (${gymEventConfig.boulderIds.length} boulder)!`);
+}
+
+function toggleGymEventActive() {
+  if (!isAdmin) return;
+  const isCurrentlyActive = gymEventConfig && gymEventConfig.active === true;
+
+  if (!isCurrentlyActive) {
+    const inp = document.getElementById('adminEventNameInput');
+    const evName = (inp ? inp.value.trim().toUpperCase() : '') || gymEventConfig.name || 'EVENTO MONKEYS';
+    if (!gymEventConfig.boulderIds || gymEventConfig.boulderIds.length === 0) {
+      return alert("⚠️ Seleziona prima i boulder dell'evento con 'Nuovo Evento'!");
+    }
+    if (!confirm(`▶️ Vuoi FAR PARTIRE l'evento "${evName}"?\n\nResteranno visibili solo i ${gymEventConfig.boulderIds.length} boulder selezionati e partirà la classifica dedicata.`)) return;
+
+    gymEventConfig = {
+      name: evName,
+      active: true,
+      startedAt: Date.now(),
+      boulderIds: [...gymEventConfig.boulderIds]
+    };
+    localStorage.setItem('gym_event_cfg', JSON.stringify(gymEventConfig));
+    if (useCloud) db.ref('gym_config/event').set(gymEventConfig);
+    syncEventUIState();
+    updateGymPermsVisibility();
+    renderBoulders();
+    alert(`🏆 Evento "${evName}" avviato!`);
+  } else {
+    if (!confirm(`⏹️ Vuoi TERMINARE l'evento "${gymEventConfig.name}"?\n\nTornerà visibile l'elenco completo dei boulder e la classifica evento verrà azzerata.`)) return;
+
+    gymEventConfig = {
+      name: '',
+      active: false,
+      startedAt: 0,
+      boulderIds: []
+    };
+    localStorage.setItem('gym_event_cfg', JSON.stringify(gymEventConfig));
+    if (useCloud) db.ref('gym_config/event').set(gymEventConfig);
+    syncEventUIState();
+    updateGymPermsVisibility();
+    renderBoulders();
+    if (typeof renderLeaderboard === 'function') renderLeaderboard();
+    alert("✅ Evento terminato! Elenco completo ripristinato.");
+  }
+}
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
 <!-- === FINE BLOCCO 10 - PARTE 2 === -->
+
 
 
 
