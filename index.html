@@ -148,22 +148,21 @@
   <div id="page-climb" class="page active">
     <div class="filter-sticky-wrap">
       <div class="filter-toggle-bar" onclick="toggleFilterDrawer()">
-        <span id="filterSummaryText" style="color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Tutte le Zone &bull; Tutti i Gradi &bull; Tutti</span>
+        <span id="filterSummaryText" style="color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Parete Perimetrale &bull; Tutti i Gradi</span>
         <span id="filterDrawerArrow" style="color:#fff; flex-shrink:0; margin-left:8px;">Filtri ▼</span>
       </div>
       <div id="filterDrawerBody" class="card" style="display:none; margin-top:6px; margin-bottom:0; border:1px solid #444; padding:12px;">
-        <div class="row">
+        <label style="margin-top:0;">Area Sala</label>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-top:5px;">
+          <button id="btnFilterArea_PARETE" class="btn btn-dark btn-sm" style="width:100%; height:38px; color:var(--danger); border-color:var(--danger);" onclick="setClimbAreaGroup('PARETE', true)">🧱 PARETE PERIMETRALE</button>
+          <button id="btnFilterArea_ISOLA" class="btn btn-secondary btn-sm" style="width:100%; height:38px;" onclick="setClimbAreaGroup('ISOLA', true)">🏝️ ISOLA CENTRALE</button>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
           <div>
-            <label style="margin-top:0;">Zona / Settore</label>
-            <select id="zoneFilterSelect" onchange="onZoneFilterChange()">
-              <option value="ALL">Tutte le Zone (1-13)</option>
-            </select>
-          </div>
-          <div>
-            <label style="margin-top:0;">Colore / Grado</label>
-            <select id="gradeFilterSelect" onchange="renderBoulders()">
-              <option value="ALL">Tutti i Colori</option>
-              <option value="Bianco">Bianco</option>
+            <label style="margin-top:0;">Grado Da</label>
+            <select id="gradeMinSelect" onchange="onGradeRangeChange('min')">
+              <option value="Bianco" selected>Bianco</option>
               <option value="Blu">Blu</option>
               <option value="Verde">Verde</option>
               <option value="Giallo">Giallo</option>
@@ -171,7 +170,19 @@
               <option value="Nero">Nero</option>
             </select>
           </div>
+          <div>
+            <label style="margin-top:0;">Grado A</label>
+            <select id="gradeMaxSelect" onchange="onGradeRangeChange('max')">
+              <option value="Bianco">Bianco</option>
+              <option value="Blu">Blu</option>
+              <option value="Verde">Verde</option>
+              <option value="Giallo">Giallo</option>
+              <option value="Rosso">Rosso</option>
+              <option value="Nero" selected>Nero</option>
+            </select>
+          </div>
         </div>
+
         <div class="row" style="margin-top:8px;">
           <div>
             <label style="margin-top:0;">Lista</label>
@@ -200,11 +211,12 @@
     </div>
 <!-- === FINE BLOCCO 3 - PARTE 1 === -->
 
+
 <!-- === INIZIO BLOCCO 3 - PARTE 2 === -->
     <div class="card" style="padding:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
         <span style="font-size:0.8rem; font-weight:800; color:var(--accent); letter-spacing:0.5px;">🗺️ PIANTA SALA (Tocca un settore)</span>
-        <button class="btn btn-secondary btn-sm" style="height:26px; padding:0 8px; font-size:0.74rem;" onclick="selectZoneFromPlan('ALL')">Tutte le Zone</button>
+        <button id="btnResetZonePin" class="btn btn-secondary btn-sm" style="height:26px; padding:0 8px; font-size:0.74rem; display:none;" onclick="selectZoneFromPlan('ALL')">Tutta l'Area</button>
       </div>
       <div id="climbPlanBox" class="plan-box" style="margin-bottom:8px;">
         <img id="climbPlanImg" src="" alt="Carica la pianta in Admin">
@@ -213,8 +225,8 @@
 
       <!-- Selettore Parete Perimetrale vs Isola Centrale -->
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
-        <button id="btnClimbArea_PARETE" class="btn btn-dark btn-sm" style="width:100%; height:36px; color:var(--danger); border-color:var(--danger);" onclick="setClimbAreaGroup('PARETE')">🧱 PARETE PERIMETRALE</button>
-        <button id="btnClimbArea_ISOLA" class="btn btn-secondary btn-sm" style="width:100%; height:36px;" onclick="setClimbAreaGroup('ISOLA')">🏝️ ISOLA CENTRALE</button>
+        <button id="btnClimbArea_PARETE" class="btn btn-dark btn-sm" style="width:100%; height:36px; color:var(--danger); border-color:var(--danger);" onclick="setClimbAreaGroup('PARETE', true)">🧱 PARETE PERIMETRALE</button>
+        <button id="btnClimbArea_ISOLA" class="btn btn-secondary btn-sm" style="width:100%; height:36px;" onclick="setClimbAreaGroup('ISOLA', true)">🏝️ ISOLA CENTRALE</button>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px;">
@@ -228,7 +240,7 @@
       </div>
     </div>
 
-    <!-- Scheda Boulder Attivo -->
+    <!-- Scheda Boulder Attivo (espandibile sul posto con foto bloccata) -->
     <div id="playerCard" class="card" style="display:none; border: 2px solid var(--primary); border-left: 8px solid var(--primary);">
       <div class="route-header" style="align-items:center; gap:6px;">
         <span id="activeTitle" style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Nome Boulder</span>
@@ -243,7 +255,12 @@
       </div>
       <div id="activeMeta" class="route-meta"></div>
 
-      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin:8px 0;">
+      <!-- Anteprima statica centrata sul boulder (non scorrevole) -->
+      <div id="activeStaticPreviewBox" style="position:relative; width:100%; height:235px; overflow:hidden; border-radius:8px; border:1px solid #3c3c3c; background:#000; margin:8px 0 6px 0; touch-action:pan-y; user-select:none;">
+        <div id="activeStaticPreviewStage" style="position:absolute; top:0; left:0; height:100%;"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin:6px 0 8px 0;">
         <button id="activeFavBtn" class="btn btn-dark btn-sm" style="width:100%; height:36px; padding:0; font-size:0.95rem; display:flex; align-items:center; justify-content:center;" onclick="toggleActivePersonal('fav')"><span class="icon-pink">❤️</span></button>
         <button id="activeTodoBtn" class="btn btn-dark btn-sm" style="width:100%; height:36px; padding:0; font-size:0.95rem; display:flex; align-items:center; justify-content:center;" onclick="toggleActivePersonal('todo')"><span class="icon-pink">💪</span></button>
         <button id="activeClosedBtn" class="btn btn-dark btn-sm" style="width:100%; height:36px; padding:0 2px; font-size:0.78rem; display:flex; align-items:center; justify-content:center; gap:3px;" onclick="markActiveRouteClosed()">☑️ Chiuso</button>
@@ -257,7 +274,7 @@
     </div>
 
     <div id="routesList"></div>
-    <div id="bottomCounterBar" class="bottom-counter-bar">Tutte le Zone &bull; 0 Boulder</div>
+    <div id="bottomCounterBar" class="bottom-counter-bar">Parete Perimetrale &bull; 0 Boulder</div>
   </div>
 <!-- === FINE BLOCCO 3 - PARTE 2 === -->
 
@@ -267,15 +284,11 @@
 <!-- === INIZIO BLOCCO 4 === -->
   <div id="page-create" class="page">
     <div class="card">
-      <div style="font-size:0.78rem; color:var(--primary); font-weight:800; letter-spacing:0.6px; margin-bottom:6px;">1ª FASE • AREA E SETTORE DI PARTENZA</div>
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
-        <button id="btnCreateArea_PARETE" class="btn btn-dark btn-sm" style="width:100%; height:36px; color:var(--danger); border-color:var(--danger);" onclick="setCreateAreaGroup('PARETE')">🧱 PARETE PERIMETRALE</button>
-        <button id="btnCreateArea_ISOLA" class="btn btn-secondary btn-sm" style="width:100%; height:36px;" onclick="setCreateAreaGroup('ISOLA')">🏝️ ISOLA CENTRALE</button>
+      <div style="font-size:0.78rem; color:var(--primary); font-weight:800; letter-spacing:0.6px; margin-bottom:6px;">1ª FASE • SCEGLI PARETE O ISOLA</div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+        <button id="btnCreateArea_PARETE" class="btn btn-dark btn-sm" style="width:100%; height:38px; color:var(--danger); border-color:var(--danger);" onclick="setCreateAreaGroup('PARETE')">🧱 PARETE PERIMETRALE</button>
+        <button id="btnCreateArea_ISOLA" class="btn btn-secondary btn-sm" style="width:100%; height:38px;" onclick="setCreateAreaGroup('ISOLA')">🏝️ ISOLA CENTRALE</button>
       </div>
-      <label style="margin-top:0;">Centra rapidamente sul Settore:</label>
-      <select id="createZoneSelect" onchange="scrollCreatePanoToZone(this.value)">
-        <option value="Z1">Zona 1</option>
-      </select>
     </div>
 
     <div class="card">
@@ -576,9 +589,13 @@
           <button class="btn btn-secondary btn-sm" style="width:100%; height:36px; color:var(--primary);" onclick="setAllGymUsersCreatePerm(true)">✏️ Traccia Tutti: SÌ</button>
           <button class="btn btn-secondary btn-sm" style="width:100%; height:36px;" onclick="setAllGymUsersCreatePerm(false)">🚫 Traccia Tutti: NO</button>
         </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
           <button class="btn btn-secondary btn-sm" style="width:100%; height:36px; color:var(--warn);" onclick="setAllGymUsersBananaPerm(true)">🍌 Banane Tutti: SÌ</button>
           <button class="btn btn-secondary btn-sm" style="width:100%; height:36px;" onclick="setAllGymUsersBananaPerm(false)">🚫 Banane Tutti: NO</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" style="width:100%; height:36px; color:var(--danger);" onclick="setAllGymUsersBlocked(true)">🔒 Blocca Tutti</button>
+          <button class="btn btn-secondary btn-sm" style="width:100%; height:36px; color:var(--success);" onclick="setAllGymUsersBlocked(false)">🔓 Sblocca Tutti</button>
         </div>
         <button class="btn btn-warn btn-sm" style="width:100%; height:38px; margin-bottom:8px;" onclick="resetBoulderBananasLeaderboard()">🔄 Reset Classifica Banane Sala Boulder (Nuova Gara)</button>
         <div id="usersCountBadge" style="font-size:0.8rem; color:var(--accent); margin-bottom:6px; font-weight:bold;"></div>
@@ -640,7 +657,6 @@
     <button class="btn btn-secondary" style="margin-top:8px;" onclick="closeCloseVoteModal()">✖ Annulla</button>
   </div>
 </div>
-
 <div id="loginModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.95); z-index:999; align-items:flex-start; justify-content:center; padding:18px 16px; overflow-y:auto;">
   <div class="card" style="max-width:400px; width:100%; text-align:center; border:2px solid var(--primary); margin-bottom:160px;">
     <img src="logo.png" alt="Logo Monkeys Planet" style="width:72px; height:72px; object-fit:contain; background:#fff; border-radius:14px; padding:4px; margin:0 auto 8px auto; display:block;">
@@ -685,7 +701,8 @@
 
 
 
-<!-- === INIZIO BLOCCO 6 === -->
+
+<!-- === INIZIO BLOCCO 6 (1/2) === -->
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyDC539fXnR2qfdvsEAPmNaevCjHSlzUESY",
@@ -704,7 +721,6 @@ let adminPasswordSaved = localStorage.getItem('vb_admin_pass') || 'monkeys2024';
 
 const BOULDER_GRADES = ["Bianco", "Blu", "Verde", "Giallo", "Rosso", "Nero"];
 
-// 13 Settori preimpostati (Zone 1-4 e 10-13 = PARETE, Zone 5-9 = ISOLA)
 const DEFAULT_ZONES = [
   { id: 'Z1',  name: 'Zona 1',  group: 'PARETE', x: 11, y: 37, img: '' },
   { id: 'Z2',  name: 'Zona 2',  x: 34, y: 35, group: 'PARETE', img: '' },
@@ -739,7 +755,7 @@ let editingBoulderId = null;
 let panoZoom = { climb: 1, create: 1 };
 
 let usersRegistry = JSON.parse(localStorage.getItem('vb_users_reg') || '{}');
-let gymDefaultPerms = JSON.parse(localStorage.getItem('gym_def_perms') || '{"gymCreateAllowed":true,"gymBananaAllowed":true}');
+let gymDefaultPerms = JSON.parse(localStorage.getItem('gym_def_perms') || '{"gymCreateAllowed":true,"gymBananaAllowed":true,"gymBlocked":false}');
 let gymBananasResetAt = Number(localStorage.getItem('gym_bananas_reset_at') || 0);
 let htmlDocsStore = { info: '', news: '' };
 
@@ -755,7 +771,6 @@ function startFirebaseCloud() {
         firebase.initializeApp(firebaseConfig);
         db = firebase.database();
         useCloud = true;
-        console.log("✅ Firebase Cloud Connesso (Monkeys Boulder)!");
         initAppData();
       } catch (e) { console.error("Errore Init Firebase:", e); }
     };
@@ -765,7 +780,6 @@ function startFirebaseCloud() {
 }
 startFirebaseCloud();
 
-// Ruoli e Permessi Sala Boulder (Traccia & Banane)
 function getUserRoleInfo(userName) {
   const key = (userName || '').trim().toLowerCase();
   if (!key || key === 'ospite' || !usersRegistry.hasOwnProperty(key)) {
@@ -777,6 +791,30 @@ function getUserRoleInfo(userName) {
   return { role: 'standard', label: '👤 Standard', isStaff: false, isAthlete: false };
 }
 
+function isUserGymBlocked(userName) {
+  if (isAdmin) return false;
+  const key = (userName || '').trim().toLowerCase();
+  if (!key || key === 'ospite') return false;
+  const role = getUserRoleInfo(userName);
+  if (role.isStaff) return false;
+  if (usersRegistry.hasOwnProperty(key) && usersRegistry[key].gymBlocked !== undefined) {
+    return usersRegistry[key].gymBlocked === true;
+  }
+  return gymDefaultPerms.gymBlocked === true;
+}
+
+function enforceGymBlockCheck() {
+  if (currentUser && currentUser !== 'Ospite' && isUserGymBlocked(currentUser)) {
+    alert("⛔ Il tuo accesso a Monkeys Boulder è stato temporaneamente bloccato dal Gestore.");
+    currentUser = 'Ospite';
+    localStorage.setItem('vb_user', 'Ospite');
+    document.getElementById('userDisplay').innerText = 'Utente: Ospite';
+    document.getElementById('profileUserName').innerText = 'Ospite';
+    setAuthMode('login');
+    document.getElementById('loginModal').style.display = 'flex';
+  }
+}
+<!-- === BLOCCO 6 (2/2) === -->
 function canCurrentUserCreateGym() {
   if (isAdmin) return true;
   const key = (currentUser || '').toLowerCase();
@@ -839,7 +877,6 @@ function updateUserHeaderRole() {
   pill.className = info.isStaff ? 'hdr-pill warn' : (info.isAthlete ? 'hdr-pill accent' : 'hdr-pill');
 }
 
-// Login e Registrazione condivisa con Vanzboard
 let authMode = 'login';
 let selectedRegGender = '';
 
@@ -888,6 +925,7 @@ function confirmUsername() {
       isAthlete: false,
       gymCreateAllowed: gymDefaultPerms.gymCreateAllowed !== false,
       gymBananaAllowed: gymDefaultPerms.gymBananaAllowed !== false,
+      gymBlocked: gymDefaultPerms.gymBlocked === true,
       blocked: false,
       lastLogin: Date.now(),
       lastLoginDate: new Date().toLocaleDateString('it-IT')
@@ -895,10 +933,12 @@ function confirmUsername() {
     usersRegistry[key] = userObj;
     if (useCloud) db.ref('users/' + key).set(userObj);
     localStorage.setItem('vb_users_reg', JSON.stringify(usersRegistry));
+    if (userObj.gymBlocked) return alert("⛔ L'accesso a Monkeys Boulder è attualmente bloccato per i nuovi utenti.");
     completeLogin(rawName);
   } else {
     if (!usersRegistry.hasOwnProperty(key)) return alert("⚠️ Utente non trovato! Tocca 'Nuovo Utente'.");
     if (usersRegistry[key].pass !== pass) return alert("❌ Password errata!");
+    if (isUserGymBlocked(rawName)) return alert("⛔ Il tuo accesso a Monkeys Boulder è stato bloccato dal Gestore.");
     completeLogin(usersRegistry[key].name || rawName);
   }
 }
@@ -916,16 +956,20 @@ function completeLogin(validName) {
   renderBoulders();
   if (typeof renderTrainingStats === 'function') renderTrainingStats();
 }
-// === FINE BLOCCO 6 ===
+</script>
+<!-- === FINE BLOCCO 6 === -->
+
 
 
 <!-- === INIZIO BLOCCO 7 - PARTE 1 === -->
+<script>
 function initAppData() {
   if (useCloud) {
     db.ref('gym_config/defaultPerms').on('value', snap => {
       if (snap.val()) {
         gymDefaultPerms = { ...gymDefaultPerms, ...snap.val() };
         localStorage.setItem('gym_def_perms', JSON.stringify(gymDefaultPerms));
+        enforceGymBlockCheck();
         updateGymPermsVisibility();
       }
     });
@@ -934,6 +978,7 @@ function initAppData() {
       if (snap.val()) {
         usersRegistry = snap.val();
         localStorage.setItem('vb_users_reg', JSON.stringify(usersRegistry));
+        enforceGymBlockCheck();
         updateUserHeaderRole();
         updateGymPermsVisibility();
         if (isAdmin && typeof renderUsersAdminList === 'function') renderUsersAdminList();
@@ -1018,40 +1063,12 @@ function refreshAllPlanAndZoneUI() {
   renderAdminPlan();
   renderClimbPanorama();
   renderCreatePanorama();
-  if (typeof loadAdminZoneWallPreview === 'function') loadAdminZoneWallPreview();
 }
 
 function populateZoneSelects() {
   const zones = gymConfig.zones || [];
-  const fSel = document.getElementById('zoneFilterSelect');
-  const cSel = document.getElementById('createZoneSelect');
   const apSel = document.getElementById('adminPlanZoneSelect');
   const awSel = document.getElementById('adminWallZoneSelect');
-
-  if (fSel) {
-    const prev = fSel.value || 'ALL';
-    fSel.innerHTML = '<option value="ALL">Tutte le Zone (1-' + zones.length + ')</option>';
-    zones.forEach(z => {
-      const opt = document.createElement('option');
-      opt.value = z.id;
-      opt.innerText = `${z.name} (${z.group === 'ISOLA' ? 'Isola' : 'Parete'})`;
-      fSel.appendChild(opt);
-    });
-    fSel.value = zones.some(z => z.id === prev) ? prev : 'ALL';
-  }
-
-  if (cSel) {
-    const groupZones = getZonesInGroup(createAreaGroup);
-    const prev = cSel.value;
-    cSel.innerHTML = '';
-    groupZones.forEach(z => {
-      const opt = document.createElement('option');
-      opt.value = z.id;
-      opt.innerText = z.name + (z.img ? ' 📷' : '');
-      cSel.appendChild(opt);
-    });
-    if (groupZones.some(z => z.id === prev)) cSel.value = prev;
-  }
 
   [apSel, awSel].forEach(sel => {
     if (!sel) return;
@@ -1095,52 +1112,44 @@ function renderClimbPlan() {
 
 
 
+
 <!-- === INIZIO BLOCCO 7 - PARTE 2 === -->
 function syncAreaButtonsUI() {
   ['PARETE', 'ISOLA'].forEach(g => {
-    const bClimb = document.getElementById('btnClimbArea_' + g);
-    if (bClimb) {
-      bClimb.className = climbAreaGroup === g ? 'btn btn-dark btn-sm' : 'btn btn-secondary btn-sm';
-      bClimb.style.color = climbAreaGroup === g ? 'var(--danger)' : '#f5f5f5';
-      bClimb.style.borderColor = climbAreaGroup === g ? 'var(--danger)' : '#3f3f3f';
-    }
-    const bCreate = document.getElementById('btnCreateArea_' + g);
-    if (bCreate) {
-      bCreate.className = createAreaGroup === g ? 'btn btn-dark btn-sm' : 'btn btn-secondary btn-sm';
-      bCreate.style.color = createAreaGroup === g ? 'var(--danger)' : '#f5f5f5';
-      bCreate.style.borderColor = createAreaGroup === g ? 'var(--danger)' : '#3f3f3f';
-    }
+    ['btnClimbArea_', 'btnFilterArea_', 'btnCreateArea_'].forEach(prefix => {
+      const btn = document.getElementById(prefix + g);
+      if (!btn) return;
+      const isActive = prefix === 'btnCreateArea_' ? (createAreaGroup === g) : (climbAreaGroup === g);
+      btn.className = isActive ? 'btn btn-dark btn-sm' : 'btn btn-secondary btn-sm';
+      btn.style.color = isActive ? 'var(--danger)' : '#f5f5f5';
+      btn.style.borderColor = isActive ? 'var(--danger)' : '#3f3f3f';
+    });
   });
 }
 
 function setClimbAreaGroup(group) {
   climbAreaGroup = group;
+  selectedZoneFilter = 'ALL';
   syncAreaButtonsUI();
+  renderClimbPlan();
   renderClimbPanorama();
+  renderBoulders();
 }
 
 function setCreateAreaGroup(group) {
   createAreaGroup = group;
   syncAreaButtonsUI();
-  populateZoneSelects();
   renderCreatePanorama();
 }
 
 function selectZoneFromPlan(zId) {
   selectedZoneFilter = zId;
-  const fSel = document.getElementById('zoneFilterSelect');
-  if (fSel) fSel.value = zId;
 
   if (zId !== 'ALL') {
     const z = getZoneById(zId);
     const grp = z.group || 'PARETE';
     if (climbAreaGroup !== grp) climbAreaGroup = grp;
-    if (createAreaGroup !== grp) {
-      createAreaGroup = grp;
-      populateZoneSelects();
-    }
-    const cSel = document.getElementById('createZoneSelect');
-    if (cSel) cSel.value = zId;
+    if (createAreaGroup !== grp) createAreaGroup = grp;
   }
 
   syncAreaButtonsUI();
@@ -1154,11 +1163,6 @@ function selectZoneFromPlan(zId) {
   renderBoulders();
 }
 
-function onZoneFilterChange() {
-  const fSel = document.getElementById('zoneFilterSelect');
-  selectZoneFromPlan(fSel ? fSel.value : 'ALL');
-}
-
 function scrollPanoToZone(mode, zId) {
   const scrollEl = document.getElementById(mode + 'PanoScroll');
   const stageEl = document.getElementById(mode + 'PanoStage');
@@ -1167,10 +1171,6 @@ function scrollPanoToZone(mode, zId) {
   if (tile) {
     scrollEl.scrollTo({ left: Math.max(0, tile.offsetLeft - 12), behavior: 'smooth' });
   }
-}
-
-function scrollCreatePanoToZone(zId) {
-  scrollPanoToZone('create', zId);
 }
 
 function resetPanoZoom(mode) {
@@ -1284,7 +1284,8 @@ window.addEventListener('DOMContentLoaded', () => {
     updateGymPermsVisibility();
   }
 });
-// === FINE BLOCCO 7 - PARTE 2 ===
+<!-- === FINE BLOCCO 7 - PARTE 2 === -->
+
 
 
 
@@ -1417,25 +1418,46 @@ function isBoulderNewBadge(r) {
 <!-- === INIZIO BLOCCO 8 - PARTE 1B-1 === -->
 let lastFilteredBoulders = [];
 
+function onGradeRangeChange() {
+  const fromSel = document.getElementById('gradeFromSelect');
+  const toSel = document.getElementById('gradeToSelect');
+  if (fromSel && toSel) {
+    const iFrom = BOULDER_GRADES.indexOf(fromSel.value);
+    const iTo = BOULDER_GRADES.indexOf(toSel.value);
+    if (iFrom > iTo) toSel.value = fromSel.value;
+  }
+  renderBoulders();
+}
+
 function getFilteredBouldersList() {
-  const zoneId = document.getElementById('zoneFilterSelect') ? document.getElementById('zoneFilterSelect').value : 'ALL';
-  const gradeFilter = document.getElementById('gradeFilterSelect') ? document.getElementById('gradeFilterSelect').value : 'ALL';
+  const fromGrade = document.getElementById('gradeFromSelect') ? document.getElementById('gradeFromSelect').value : 'Bianco';
+  const toGrade = document.getElementById('gradeToSelect') ? document.getElementById('gradeToSelect').value : 'Nero';
+  const idxFrom = Math.max(0, BOULDER_GRADES.indexOf(fromGrade));
+  const idxTo = BOULDER_GRADES.indexOf(toGrade) === -1 ? BOULDER_GRADES.length - 1 : BOULDER_GRADES.indexOf(toGrade);
+
   const pFilter = document.getElementById('personalListFilter') ? document.getElementById('personalListFilter').value : 'all';
   const sortMode = document.getElementById('sortOrderFilter') ? document.getElementById('sortOrderFilter').value : 'grade';
   const search = (document.getElementById('searchInput') ? document.getElementById('searchInput').value : '').trim().toLowerCase();
   const pData = getPersonalData();
 
   let filtered = bouldersData.filter(r => {
-    if (zoneId !== 'ALL' && r.zoneId !== zoneId) return false;
-    if (gradeFilter !== 'ALL' && r.grade !== gradeFilter) return false;
+    const zObj = getZoneById(r.zoneId);
+    if (selectedZoneFilter !== 'ALL') {
+      if (r.zoneId !== selectedZoneFilter) return false;
+    } else {
+      if ((zObj.group || 'PARETE') !== climbAreaGroup) return false;
+    }
+
+    const gIdx = BOULDER_GRADES.indexOf(r.grade);
+    if (gIdx !== -1 && (gIdx < idxFrom || gIdx > idxTo)) return false;
+
     if (pFilter === 'fav' && !pData.fav.includes(r.id)) return false;
     if (pFilter === 'todo' && !pData.todo.includes(r.id)) return false;
     const authorRole = getUserRoleInfo(r.author);
     if (pFilter === 'athletes' && !authorRole.isAthlete) return false;
     if (pFilter === 'staff' && !authorRole.isStaff) return false;
     if (search) {
-      const zName = getZoneById(r.zoneId).name;
-      const hay = [r.name, r.grade, r.author, r.notes, zName, r.date].join(' ').toLowerCase();
+      const hay = [r.name, r.grade, r.author, r.notes, zObj.name, r.date].join(' ').toLowerCase();
       if (!hay.includes(search)) return false;
     }
     return true;
@@ -1553,18 +1575,25 @@ function renderClimbPanorama() {
 
 
 
-<!-- === INIZIO BLOCCO 8 - PARTE 1B-2 === -->
+
+<!-- === INIZIO BLOCCO 8 - PARTE 1B-2 (1/2) === -->
 function renderBoulders() {
-  const zoneId = document.getElementById('zoneFilterSelect') ? document.getElementById('zoneFilterSelect').value : 'ALL';
-  const gradeFilter = document.getElementById('gradeFilterSelect') ? document.getElementById('gradeFilterSelect').value : 'ALL';
+  const fromGrade = document.getElementById('gradeFromSelect') ? document.getElementById('gradeFromSelect').value : 'Bianco';
+  const toGrade = document.getElementById('gradeToSelect') ? document.getElementById('gradeToSelect').value : 'Nero';
   const search = (document.getElementById('searchInput') ? document.getElementById('searchInput').value : '').trim();
   const pData = getPersonalData();
 
-  const zoneLabel = zoneId === 'ALL' ? 'Tutte le Zone' : getZoneById(zoneId).name;
+  const areaLabel = selectedZoneFilter !== 'ALL'
+    ? getZoneById(selectedZoneFilter).name
+    : (climbAreaGroup === 'ISOLA' ? 'Isola Centrale' : 'Parete Perimetrale');
+
+  const gradeLabel = (fromGrade === 'Bianco' && toGrade === 'Nero')
+    ? 'Tutti i Gradi'
+    : (fromGrade === toGrade ? fromGrade : `${fromGrade} → ${toGrade}`);
+
   const sumEl = document.getElementById('filterSummaryText');
   if (sumEl) {
-    const gLbl = gradeFilter === 'ALL' ? 'Tutti i Gradi' : gradeFilter;
-    sumEl.innerText = `${zoneLabel} • ${gLbl}${search ? ' • 🔍' : ''}`;
+    sumEl.innerText = `${areaLabel} • ${gradeLabel}${search ? ' • 🔍' : ''}`;
   }
 
   const filtered = getFilteredBouldersList();
@@ -1572,7 +1601,7 @@ function renderBoulders() {
 
   const bottomBar = document.getElementById('bottomCounterBar');
   if (bottomBar) {
-    bottomBar.innerHTML = `<b>${zoneLabel}</b> &bull; <b style="color:var(--primary);">${filtered.length}</b> Boulder`;
+    bottomBar.innerHTML = `<b>${areaLabel}</b> &bull; <b style="color:var(--primary);">${filtered.length}</b> Boulder`;
   }
 
   const list = document.getElementById('routesList');
@@ -1653,12 +1682,68 @@ function renderBoulders() {
   }
   renderClimbPanorama();
 }
-
+<!-- === BLOCCO 8 - PARTE 1B-2 (2/2) === -->
 function closePlayerCard() {
   activeBoulder = null;
   const pCard = document.getElementById('playerCard');
   if (pCard) pCard.style.display = 'none';
   renderBoulders();
+}
+
+function renderStaticBoulderPreview(r) {
+  const box = document.getElementById('activeStaticPreviewBox');
+  if (!box || !r) return;
+  box.innerHTML = '';
+
+  const zObj = getZoneById(r.zoneId);
+  const grp = zObj.group || 'PARETE';
+  const stitchedUrl = gymConfig['stitched_' + grp];
+  if (!stitchedUrl) {
+    box.style.display = 'none';
+    return;
+  }
+
+  const allHolds = [...(r.bStart || []), ...(r.hands || []), ...(r.bEnd || [])];
+  if (allHolds.length === 0) {
+    box.style.display = 'none';
+    return;
+  }
+
+  box.style.display = 'block';
+  const minX = Math.min(...allHolds.map(p => Number(p.x) || 0));
+  const maxX = Math.max(...allHolds.map(p => Number(p.x) || 0));
+  const centerX = (minX + maxX) / 2;
+
+  const img = new Image();
+  img.onload = () => {
+    const ratio = (img.naturalWidth && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 3.2;
+    const spanX = Math.max(maxX - minX + 14, (100 / ratio) * 1.15);
+    const cropW = Math.min(100, spanX);
+    const cropLeft = Math.max(0, Math.min(100 - cropW, centerX - cropW / 2));
+
+    const vbX = (cropLeft * ratio).toFixed(2);
+    const vbW = (cropW * ratio).toFixed(2);
+    const svgNS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
+
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `${vbX} 0 ${vbW} 100`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.style.cssText = 'width:100%; height:240px; display:block; background:#000; pointer-events:none;';
+
+    let svgHtml = `<image href="${stitchedUrl}" x="0" y="0" width="${(100 * ratio).toFixed(2)}" height="100" preserveAspectRatio="none" />`;
+    (r.bStart || []).forEach(pt => {
+      svgHtml += buildHoldCircleMarkup(pt, '#00e676', 'rgba(0,230,118,0.18)', ratio);
+    });
+    (r.hands || []).forEach(pt => {
+      svgHtml += buildHoldCircleMarkup(pt, '#00e5ff', 'rgba(0,229,255,0.14)', ratio);
+    });
+    (r.bEnd || []).forEach(pt => {
+      svgHtml += buildHoldCircleMarkup(pt, '#d500f9', 'rgba(213,0,249,0.18)', ratio);
+    });
+    svg.innerHTML = svgHtml;
+    box.appendChild(svg);
+  };
+  img.src = stitchedUrl;
 }
 
 function centerPanoOnBoulder(b) {
@@ -1670,25 +1755,13 @@ function centerPanoOnBoulder(b) {
   if (allHolds.length === 0) return;
 
   const avgX = allHolds.reduce((acc, pt) => acc + (Number(pt.x) || 0), 0) / allHolds.length;
-  const avgY = allHolds.reduce((acc, pt) => acc + (Number(pt.y) || 0), 0) / allHolds.length;
 
   const doScroll = () => {
     const totalW = stageEl.scrollWidth;
     const viewW = scrollEl.clientWidth;
-    const totalH = stageEl.scrollHeight;
-    const viewH = scrollEl.clientHeight;
-    const scrollOpts = { behavior: 'smooth' };
-
     if (totalW > viewW) {
       const targetX = (avgX / 100) * totalW - (viewW / 2);
-      scrollOpts.left = Math.max(0, Math.min(totalW - viewW, targetX));
-    }
-    if (totalH > viewH) {
-      const targetY = (avgY / 100) * totalH - (viewH / 2);
-      scrollOpts.top = Math.max(0, Math.min(totalH - viewH, targetY));
-    }
-    if (scrollOpts.left !== undefined || scrollOpts.top !== undefined) {
-      scrollEl.scrollTo(scrollOpts);
+      scrollEl.scrollTo({ left: Math.max(0, Math.min(totalW - viewW, targetX)), behavior: 'smooth' });
     }
   };
 
@@ -1738,13 +1811,14 @@ function selectBoulder(id) {
   const bananaVal = (showBananas && typeof getBoulderCurrentBananas === 'function') ? getBoulderCurrentBananas(r.grade, repeatMap[r.id] || 0) : 0;
   document.getElementById('activeMeta').innerText = `${totalHolds} prese${r.notes ? ' • 📝 ' + r.notes : ''}${bananaVal > 0 ? ' • 🍌 ' + bananaVal : ''}`;
 
+  renderStaticBoulderPreview(r);
   updateActivePersonalButtons();
   renderBoulders();
   centerPanoOnBoulder(r);
+
   setTimeout(() => {
     try {
-      const panoBox = document.getElementById('climbPanoScroll');
-      if (panoBox) panoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      pCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (e) {}
   }, 60);
 }
@@ -1752,9 +1826,10 @@ function selectBoulder(id) {
 
 
 
-<!-- === INIZIO BLOCCO 8 - PARTE 2A === -->
+
+<!-- === INIZIO BLOCCO 8 - PARTE 2A (1/2) === -->
 let draftCircleRadius = 2.3;
-let selectedDraftHold = null; // { cat: 'bStart'|'bMid'|'bEnd', idx: number }
+let selectedDraftHold = null;
 
 function updateDraftCircleSize(val) {
   const r = Math.min(5.0, Math.max(1.2, parseFloat(val) || 2.3));
@@ -1766,7 +1841,6 @@ function updateDraftCircleSize(val) {
     lblEl.innerText = r <= 1.7 ? 'Piccola' : (r <= 2.8 ? 'Media' : (r <= 3.8 ? 'Grande' : 'Volume'));
   }
 
-  // Se c'è una presa selezionata, aggiorna subito anche la sua misura
   if (selectedDraftHold) {
     const arr = selectedDraftHold.cat === 'bStart' ? draftBStart : (selectedDraftHold.cat === 'bMid' ? draftBMid : draftBEnd);
     if (arr && arr[selectedDraftHold.idx]) {
@@ -1882,11 +1956,8 @@ function renderCreatePanorama() {
   wrap.appendChild(svg);
   stage.appendChild(wrap);
 }
-
+<!-- === BLOCCO 8 - PARTE 2A (2/2) === -->
 function addHoldToDraft(zoneId, x, y) {
-  const cSel = document.getElementById('createZoneSelect');
-  if (cSel && cSel.value !== zoneId) cSel.value = zoneId;
-
   const item = { zoneId, x, y, r: draftCircleRadius };
 
   if (drawMode === 'bStart') {
@@ -1983,7 +2054,7 @@ function clearDraft() {
 
 
 
-<!-- === INIZIO BLOCCO 8 - PARTE 2B === -->
+<!-- === INIZIO BLOCCO 8 - PARTE 2B (1/2) === -->
 function saveBoulder() {
   if (!currentUser || currentUser === 'Ospite') {
     promptUsername();
@@ -1994,13 +2065,15 @@ function saveBoulder() {
   if (draftBStart.length < 1 || draftBStart.length > 4) return alert("⚠️ Seleziona da 1 a 4 prese di START!");
   if (draftBEnd.length !== 1) return alert("⚠️ Seleziona 1 presa di TOP!");
 
-  const zoneId = document.getElementById('createZoneSelect').value;
+  const zones = getZonesInGroup(createAreaGroup);
+  const zoneId = draftBStart[0].zoneId || findNearestZoneForX(draftBStart[0].x, zones);
   const grade = document.getElementById('routeGrade').value;
   const notes = document.getElementById('routeNotes').value.trim();
 
   const boulderObj = {
     name: name,
     zoneId: zoneId,
+    panoGroup: createAreaGroup,
     grade: grade,
     notes: notes,
     bStart: [...draftBStart],
@@ -2058,8 +2131,6 @@ function editExistingBoulder(id) {
   const zObj = getZoneById(r.zoneId || 'Z1');
   createAreaGroup = zObj.group || 'PARETE';
   syncAreaButtonsUI();
-  populateZoneSelects();
-  document.getElementById('createZoneSelect').value = zObj.id;
 
   document.getElementById('routeName').value = (r.name || '').toUpperCase();
   document.getElementById('routeGrade').value = r.grade || 'Bianco';
@@ -2106,7 +2177,7 @@ function deleteBoulder(id) {
     renderBoulders();
   }
 }
-
+<!-- === BLOCCO 8 - PARTE 2B (2/2) === -->
 let cvSelectedTries = 1;
 
 function selectCloseTries(n) {
@@ -2229,6 +2300,7 @@ function confirmCloseAndVote() {
   if (typeof renderTrainingStats === 'function') renderTrainingStats();
 }
 <!-- === FINE BLOCCO 8 - PARTE 2B === -->
+
 
 
 
@@ -2954,7 +3026,7 @@ function saveGymConfig() {
 
 
 
-<!-- === INIZIO BLOCCO 10 - PARTE 2 === -->
+<!-- === INIZIO BLOCCO 10 - PARTE 2 (1/2) === -->
 function setAllGymUsersCreatePerm(allow) {
   if (!isAdmin) return;
   const keys = Object.keys(usersRegistry || {});
@@ -2990,6 +3062,38 @@ function setAllGymUsersBananaPerm(allow) {
   renderBoulders();
 }
 
+function setAllGymUsersBlocked(block) {
+  if (!isAdmin) return;
+  const keys = Object.keys(usersRegistry || {});
+  if (keys.length === 0) return alert("Nessun utente registrato.");
+  if (!confirm(block
+    ? `⛔ Vuoi BLOCCARE l'accesso a Monkeys Boulder per TUTTI gli utenti (escluso Staff)?`
+    : `✅ Vuoi SBLOCCARE l'accesso a Monkeys Boulder per TUTTI gli utenti?`)) return;
+
+  gymDefaultPerms.gymBlocked = block;
+  localStorage.setItem('gym_def_perms', JSON.stringify(gymDefaultPerms));
+  if (useCloud) db.ref('gym_config/defaultPerms/gymBlocked').set(block);
+
+  keys.forEach(k => {
+    const u = usersRegistry[k];
+    if (!u) return;
+    const val = (block && u.isStaff) ? false : block;
+    u.gymBlocked = val;
+    if (useCloud) db.ref('users/' + k + '/gymBlocked').set(val);
+  });
+  localStorage.setItem('vb_users_reg', JSON.stringify(usersRegistry));
+  renderUsersAdminList();
+}
+
+function toggleGymUserBlocked(key) {
+  if (!isAdmin || !usersRegistry[key]) return;
+  const nextVal = !(usersRegistry[key].gymBlocked === true);
+  usersRegistry[key].gymBlocked = nextVal;
+  localStorage.setItem('vb_users_reg', JSON.stringify(usersRegistry));
+  if (useCloud) db.ref('users/' + key + '/gymBlocked').set(nextVal);
+  renderUsersAdminList();
+}
+
 function toggleGymUserCreatePerm(key) {
   if (!isAdmin || !usersRegistry[key]) return;
   const nextVal = !(usersRegistry[key].gymCreateAllowed !== false);
@@ -3010,16 +3114,21 @@ function toggleGymUserBananaPerm(key) {
   updateGymPermsVisibility();
   renderBoulders();
 }
-
+<!-- === BLOCCO 10 - PARTE 2 (2/2) === -->
 function setUserRoleAdmin(key, role) {
   if (!isAdmin || !usersRegistry[key]) return;
   const isStaff = role === 'staff';
   const isAthlete = role === 'athlete';
   usersRegistry[key].isStaff = isStaff;
   usersRegistry[key].isAthlete = isAthlete;
+  if (isStaff) usersRegistry[key].gymBlocked = false;
   localStorage.setItem('vb_users_reg', JSON.stringify(usersRegistry));
   if (useCloud) {
-    db.ref('users/' + key).update({ isStaff: isStaff, isAthlete: isAthlete });
+    db.ref('users/' + key).update({
+      isStaff: isStaff,
+      isAthlete: isAthlete,
+      gymBlocked: usersRegistry[key].gymBlocked === true
+    });
   }
   renderUsersAdminList();
   updateUserHeaderRole();
@@ -3033,18 +3142,19 @@ function renderUsersAdminList() {
   const q = (document.getElementById('adminUserSearch') ? document.getElementById('adminUserSearch').value : '').trim().toLowerCase();
   const keys = Object.keys(usersRegistry || {}).sort((a, b) => (usersRegistry[a].name || a).localeCompare(usersRegistry[b].name || b));
 
-  let cStaff = 0, cAth = 0, cStd = 0;
+  let cStaff = 0, cAth = 0, cStd = 0, cBlk = 0;
   keys.forEach(k => {
     const u = usersRegistry[k];
     if (!u) return;
     if (u.isStaff) cStaff++;
     else if (u.isAthlete) cAth++;
     else cStd++;
+    if (u.gymBlocked === true) cBlk++;
   });
 
   const badge = document.getElementById('usersCountBadge');
   if (badge) {
-    badge.innerText = `Totale: ${keys.length} • 🦍 Staff: ${cStaff} • 🏅 Atleti: ${cAth} • 👤 Standard: ${cStd}`;
+    badge.innerText = `Totale: ${keys.length} • 🦍 Staff: ${cStaff} • 🏅 Atleti: ${cAth} • 👤 Std: ${cStd} • 🔒 Bloccati: ${cBlk}`;
   }
 
   box.innerHTML = '';
@@ -3058,15 +3168,17 @@ function renderUsersAdminList() {
     const gIcon = u.gender === 'F' ? '👩' : (u.gender === 'M' ? '👨' : '❓');
     const canCreate = u.gymCreateAllowed !== false;
     const canBanana = u.gymBananaAllowed !== false;
+    const isBlocked = u.gymBlocked === true;
 
     const item = document.createElement('div');
-    item.style.cssText = 'background:#161616; border:1px solid #333; border-radius:8px; padding:8px 9px; margin-bottom:6px;';
+    item.style.cssText = `background:#161616; border:1px solid ${isBlocked ? 'var(--danger)' : '#333'}; border-radius:8px; padding:8px 9px; margin-bottom:6px;`;
     item.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">
-        <b style="font-size:0.9rem; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${gIcon} ${name}</b>
+        <b style="font-size:0.9rem; color:${isBlocked ? 'var(--danger)' : '#fff'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${gIcon} ${name}${isBlocked ? ' (BLOCCATO)' : ''}</b>
         <div style="display:flex; gap:4px; flex-shrink:0;">
           <button class="btn ${canCreate ? 'btn-warn' : 'btn-secondary'} btn-sm" style="height:28px; padding:0 7px; font-size:0.8rem;" title="Autorizza Traccia" onclick="toggleGymUserCreatePerm('${k}')">✏️</button>
           <button class="btn ${canBanana ? 'btn-warn' : 'btn-secondary'} btn-sm" style="height:28px; padding:0 7px; font-size:0.8rem;" title="Autorizza Banane" onclick="toggleGymUserBananaPerm('${k}')">🍌</button>
+          <button class="btn ${isBlocked ? 'btn-danger' : 'btn-secondary'} btn-sm" style="height:28px; padding:0 7px; font-size:0.8rem;" title="${isBlocked ? 'Sblocca Utente' : 'Blocca Utente'}" onclick="toggleGymUserBlocked('${k}')">${isBlocked ? '🔒' : '🔓'}</button>
         </div>
       </div>
       <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:4px;">
